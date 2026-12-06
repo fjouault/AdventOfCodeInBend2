@@ -6,6 +6,9 @@ import ./lib.bend as L
 import ./List.bend as List
 import ./Char.bend as Char
 
+type Explo is Data:
+  Explo{frontier: Set(), visited: Set()}
+
 type Button is Data:
   Digit{value: Nat}
   Times{value: Nat}
@@ -115,8 +118,6 @@ def Keypad.from_string(s: String) -> Keypad:
 # def FM.initial()->Nat:
 #   0n
 # def FM.actions(config:Nat)->Keypad:
-def Nat.parse(s: String) -> Nat:
-  Maybe.default(&2, Nat, Nat.read(s), 0n)
 
 def U32.oct.go(f: Nat, +x: U32, +acc: String) -> String:
   match f:
@@ -323,20 +324,3 @@ def main() -> IO(Unit):
       )
     )))
 
-type Explo is Data:
-  Explo{frontier: Set(), visited: Set()}
-
-def Set.show(set: Set()) -> String:
-  List.show(
-    &2,
-    String,
-    s => s,
-    List.sort(
-      String,
-      a => b => Nat.is_le(
-        Nat.parse(a),
-        Nat.parse(b)
-      ),
-      Set.to_list(set)
-    )
-  )

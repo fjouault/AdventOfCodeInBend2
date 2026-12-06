@@ -20,3 +20,14 @@ def fst(
   match x:
     case Tuple{fst, snd}:
       fst
+
+def show(
+  -A: Data,
+  -B: Data,
+  A.show: A->String,
+  B.show: B->String,
+  p: Pair2(A,B),
+)->String:
+  match p:
+    case Tuple{fst, snd}:
+      A.show(fst) ++ ": " ++ B.show(snd)
