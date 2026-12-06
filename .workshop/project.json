@@ -1,0 +1,14 @@
+{
+ "format": "bend-workshop/project/1",
+ "id": "mx5ri7hcy18fv",
+ "name": "AdventOfCode",
+ "args": {
+  "active": "default",
+  "sets": [
+   {
+    "name": "default",
+    "args": ""
+   }
+  ]
+ }
+}
