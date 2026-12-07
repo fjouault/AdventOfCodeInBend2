@@ -10,8 +10,8 @@ def new(-A: Data)->Multimap<A>:
 
 def show(
   ~A: Data,
+  ~A.show: A->String
   self: Multimap<A>,
-  A.show: A->String
 )->String:
   match self: 
     case Multimap{map}:
@@ -59,10 +59,22 @@ def add(
           +List<A>,
           map,
           key,
-          get(
+          value<>get(
             A,
             self,
             key
           )
         )
       }
+
+def nested_values(
+  -A: Data,
+  instrs: Multimap<A>
+)->+List<+List<A>>:
+  match instrs:
+    case Multimap{map}:
+      Map.values(
+        &2,
+        +List<A>,
+        map
+      )

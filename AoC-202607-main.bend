@@ -57,7 +57,7 @@ def Instrs()->Data:
   +List<Instr>
 # LocationInstructions
 type LI is Data:
-  LI{instrs:Map<&2,Instrs>}
+  LI{instrs:Multimap.Multimap<Instr>}
 
 type Pats is Data:
   Pats{
@@ -178,19 +178,18 @@ def LI.read.go(+pats:Pats,xs:Strings,acc:MInstrs)->MInstrs:
     case h <> t:
       LI.read.go(pats,t,parse(pats,h)<>acc)
 
-def to_map(instrs:MInstrs,+acc:Map<&2,Instrs>)->Map<&2,Instrs>:
+def to_map(instrs:MInstrs,+acc:Multimap.Multimap<Instr>)->Multimap.Multimap<Instr>:
   match instrs:
     case []:
       acc
     case Some{+h} <> t:
       to_map(
         t,
-        Map.set(
-          &2,
-          Instrs,
+        Multimap.add(
+          Instr,
           acc,
           Instr.name(h),
-          h<>Map.get2(Instrs,acc,[],Instr.name(h))
+          h
         )
       )
     case _ <> t:
@@ -219,7 +218,7 @@ def LI.parse(s:String)->Maybe<&2,LI>:
       )
       parsed
     ),
-    LI{to_map(parsed,MTip{})}
+    LI{to_map(parsed,Multimap.new(Instr))}
   )
 
 def Instrs.show(self:Instrs)->String:
@@ -232,12 +231,11 @@ def Instrs.show(self:Instrs)->String:
 def LI.show(self:LI)->String:
   match self:
     case LI{instrs}:
-      "LI{"++List.show(
-      &2,
-      Instrs
-      Instrs.show
-      Map.values(&2,Instrs,instrs)
-    )++"}"
+      "LI{"++Multimap.show(
+        Instr,
+        Instr.show,
+        instrs,
+      )++"}"
 
 def MPoint()->Data:
   Maybe<&2,Point.Point>
@@ -261,7 +259,7 @@ def Maybe.or2(
       f(Unit{})
     case Some{value}:
       Some{value}
-def LI.find.go?(+map:Map<&2,Instrs>,instrs:Instrs,+oname:String,+visited:Set)->MPoint:
+def LI.find.go?(+map:Multimap.Multimap<Instr>,instrs:Instrs,+oname:String,+visited:Set)->MPoint:
   match instrs:
     case instr<>+t:
       match instr:
@@ -285,7 +283,7 @@ def LI.find.go?(+map:Map<&2,Instrs>,instrs:Instrs,+oname:String,+visited:Set)->M
                 Point.Point
                 from=>Point.plus(from,dx,dy)
                 Debug.trace(Maybe<&2,Point.Point>,froms,
-                  LI.find.go(map,Map.get2(Instrs,map,[],froms),oname,Set.add(visited,froms))
+                  LI.find.go(map,Multimap.get(Instr,map,froms),oname,Set.add(visited,froms))
                 )
               )
               _=>LI.find.go(map,t,oname,visited)
@@ -308,10 +306,10 @@ def LI.find.go?(+map:Map<&2,Instrs>,instrs:Instrs,+oname:String,+visited:Set)->M
               LI.find.go.go(
                 a=>b=>Point.middle(a,b),
                 Debug.trace(MPoint,as,
-                  LI.find.go(map,Map.get2(Instrs,map,[],as),as,Set.add(visited,as))
+                  LI.find.go(map,Multimap.get(Instr,map,as),as,Set.add(visited,as))
                 )
                 Debug.trace(MPoint,bs,
-                  LI.find.go(map,Map.get2(Instrs,map,[],bs),bs,Set.add(visited,bs))
+                  LI.find.go(map,Multimap.get(Instr,map,bs),bs,Set.add(visited,bs))
                 )
               )
               _=>LI.find.go(map,t,oname,visited)
@@ -334,10 +332,10 @@ def LI.find.go?(+map:Map<&2,Instrs>,instrs:Instrs,+oname:String,+visited:Set)->M
               LI.find.go.go(
                 a=>+b=>(b + b - a:Point),
                 Debug.trace(MPoint,as,
-                  LI.find.go(map,Map.get2(Instrs,map,[],as),as,Set.add(visited,as))
+                  LI.find.go(map,Multimap.get(Instr,map,as),as,Set.add(visited,as))
                 )
                 Debug.trace(MPoint,bs,
-                  LI.find.go(map,Map.get2(Instrs,map,[],bs),bs,Set.add(visited,bs))
+                  LI.find.go(map,Multimap.get(Instr,map,bs),bs,Set.add(visited,bs))
                 )
               )
               _=>LI.find.go(map,t,oname,visited)
@@ -352,10 +350,10 @@ def LI.find.go?(+map:Map<&2,Instrs>,instrs:Instrs,+oname:String,+visited:Set)->M
 def LI.find(self:LI,+name:String)->MPoint:
   match self:
     case LI{+instrs}:
-      LI.find.go(instrs,Map.get2(Instrs,instrs,[],name),name,Set.add(MTip{},name))
+      LI.find.go(instrs,Multimap.get(Instr,instrs,name),name,Set.add(MTip{},name))
   #Point.Point{0n,0n}
  
- def LI.complete.go.go(instrs:Instrs,+acc:Map<&2,Instrs>)->Map<&2,Instrs>:
+ def LI.complete.go.go(instrs:Instrs,+acc:Multimap.Multimap<Instr>)->Multimap.Multimap<Instr>:
   match instrs:
     case []:
       acc
@@ -364,43 +362,25 @@ def LI.find(self:LI,+name:String)->MPoint:
     case From{name, dx, dy, +from}<>t:
         LI.complete.go.go(
           t,
-          Map.set(
-            &2
-            Instrs
+          Multimap.add(
+            Instr
             acc
             from
-            From{from,DNat.neg(dx),DNat.neg(dy),name}<>Map.get2(
-              Instrs
-              acc
-              []
-              from
-            )
+            From{from,DNat.neg(dx),DNat.neg(dy),name}
           )
         )
     case Between{+name, +a, +b}<>t:
-      +acc = Map.set(
-        &2
-        Instrs
+      +acc = Multimap.add(
+        Instr
         acc
         a
-        Reflect{a,b,name}<>Map.get2(
-          Instrs
-          acc
-          []
-          a
-        )
+        Reflect{a,b,name}
       )
-      acc = Map.set(
-        &2
-        Instrs
+      acc = Multimap.add(
+        Instr
         acc
         b
-        Reflect{b,a,name}<>Map.get2(
-          Instrs
-          acc
-          []
-          b
-        )
+        Reflect{b,a,name}
       )
       LI.complete.go.go(
         t
@@ -408,7 +388,7 @@ def LI.find(self:LI,+name:String)->MPoint:
       )
     case Reflect{name, a, b}<>t:
       LI.complete.go.go(t,acc)
-def LI.complete.go(instrs:+List<Instrs>,acc:Map<&2,Instrs>)->LI:
+def LI.complete.go(instrs:+List<Instrs>,acc:Multimap.Multimap<Instr>)->LI:
   match instrs:
     case []:
       LI{acc}
@@ -419,7 +399,7 @@ def LI.complete(li:LI)->LI:
   match li:
     case LI{+instrs}:
       LI.complete.go(
-        Map.values(&2,Instrs,instrs)
+        Multimap.nested_values(Instr,instrs)
         instrs
       )
 def MPoint.show(self:MPoint)->String:
