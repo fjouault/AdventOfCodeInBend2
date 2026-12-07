@@ -4,6 +4,8 @@ import ./Pair2.bend as Pair2
 import ./String.bend as String_
 import ./List.bend as List
 import ./Set.bend as Set
+import ./debug.bend as Debug
+import ./Map.bend as Map
 
 def Strings()->Data:
   +List<String>
@@ -43,14 +45,6 @@ def Circuit.show(x: Circuit) -> String:
   match x:
     case Circuit{v0}:
       "Circuit{" ++ Map.show(Strings, (y => String.show.plist(y)), v0) ++ "}"
-
-def Map.get2(
-  -A: Data,
-  x: Map<&2, A>,
-  d: A,
-  key: String
-) -> A:
-  Pair.snd(Map<&2, A>, A, Map.get(A, d, x, key))
 
 def Circuit.size(circuit: Circuit)->Nat:
   match circuit:
@@ -242,8 +236,14 @@ def Circuit.diag_step(
     Circuit.get(circuit, from),
     []
   )
-  inters = Sets.intersections(sets)
-  Sets.show(sets)
+  inters = Sets.intersections(
+    Debug.trace(
+      Sets,
+      Sets.show(sets)
+      sets
+    )
+  )
+  Sets.show(inters)
 
 def main() -> IO(Unit):
   +circuit = Circuit.read(D.data1())
