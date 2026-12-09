@@ -5,6 +5,7 @@ import ./String.bend as String
 import ./lib.bend as L
 import ./List.bend as List
 import ./Char.bend as Char
+import Nat.bend as Nat
 
 type Explo is Data:
   Explo{frontier: Set(), visited: Set()}

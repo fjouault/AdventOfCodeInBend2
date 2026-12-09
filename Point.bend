@@ -4,6 +4,9 @@ import ./DNat.bend as DNat
 type Point is Data:
   Point{x: Nat, y: Nat}
 
+def new(x:Nat,y:Nat)->Point:
+  Point{x,y}
+
 def show(self:Point)->String:
   match self:
     case Point{x, y}:

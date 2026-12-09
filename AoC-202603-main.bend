@@ -7,77 +7,14 @@ import ./debug.bend as Debug
 import ./String.bend as String
 import ./lib.bend as L
 import ./List.bend as List
+import Grid.bend as Grid
+import Point.bend as Point
 
-type Grid is Data:
-  Grid{
-    cells: +List<+List<Char>>,
-    width: Nat,
-    height: Nat
-  }
+def Grid()->Data:
+  Grid.Grid
 
-def Grid.from_string(s: String) -> Maybe<&2, Grid>:
-  +cells = List.map2(
-    String,
-    +List<Char>,
-    String.to_list,
-    String.tcsplit(s, '\n')
-  )
-  do Maybe<&2, Grid>:
-    firstRow : +List<Char> <- List.head(&2, +List<Char>, cells)
-    return Grid{
-      cells,
-      List.length(&2, Char, firstRow),
-      List.length(&2, +List<Char>, cells)
-    }
-
-def Grid.show(mgrid: Maybe<&2, Grid>) -> String:
-  match mgrid:
-    case Some{Grid{cells, width, height}}:
-      "(" ++ Nat.show(width) ++ "x" ++ Nat.show(height) ++ ")\n" ++ List.show(
-        &2,
-        +List<Char>,
-        List.tcshow(&2, Char, Char.show),
-        cells
-      )
-    case None{}:
-      "unparsed grid"
-
-def Grid.show2(mgrid: Maybe<&2, Grid>) -> String:
-  match mgrid:
-    case None{}:
-      Grid.show(None{})
-    case Some{Grid{cells, width, height}}:
-      String.join(
-        List.map2(
-          +List<Char>,
-          String,
-          xs => String.join(
-            List.map2(
-              Char,
-              String,
-              Char.show,
-              xs
-            ),
-            ""
-          ),
-          cells
-        ),
-        "\n"
-      )
-
-type Point is Data:
-  Point{x: Nat, y: Nat}
-
-def Grid.get(mgrid: Maybe<&2, Grid>, point: Point) -> Maybe<&2, Char>:
-  match mgrid:
-    case Some{Grid{cells, width, height}}:
-      match point:
-        case Point{x, y}:
-          do Maybe<&2, Char>:
-            row : +List<Char> <- List.get(&2, +List<Char>, cells, y)
-            List.get(&2, Char, row, x)
-    case None{}:
-      None{}
+def Point()->Data:
+  Point.Point
 
 # def For?(~A:Data,~f:Nat->A,+low:Nat,+high:Nat)->+List<A>:
 #   If(
@@ -88,9 +25,9 @@ def Grid.get(mgrid: Maybe<&2, Grid>, point: Point) -> Maybe<&2, Char>:
 #   )
 def corners(x: Nat, y: Nat, +i: Nat, +j: Nat) -> +List<Point>:
   [
-    Point{i, y},
-    Point{i, j},
-    Point{x, j}
+    Point.new(i, y),
+    Point.new(i, j),
+    Point.new(x, j)
   ]
 
 type Range is Data:
@@ -98,7 +35,7 @@ type Range is Data:
 
 def downRightCorners(grid: Grid, point: Point) -> +List<+List<Point>>:
   match grid point:
-    case Grid{cells, width, height} Point{x, y}:
+    case Grid.Grid{cells, width, height} Point.Point{x, y}:
       []
 
 def Maybe.is_eq(
@@ -118,23 +55,23 @@ def Maybe.is_eq(
     case Some{value} Some{value2}:
       A.is_eq(value, value2)
 
-def Grid.is_full(grid: Grid, x: Nat, y: Nat) -> Bool:
+def Grid_is_full(grid: Grid, x: Nat, y: Nat) -> Bool:
   Maybe.is_eq(
     &2,
     Char,
     Char.is_eq,
-    Grid.get(Some{grid}, Point{x, y}),
+    Grid.get(Some{grid}, Point.Point{x, y}),
     Some{'#'}
   )
 
-def Grid.countRectangles.cells(+grid: Grid, +x1: Nat, +y1: Nat, +x2: Nat, +y2: Nat, +acc: Nat) -> Nat:
+def Grid_countRectangles.cells(+grid: Grid, +x1: Nat, +y1: Nat, +x2: Nat, +y2: Nat, +acc: Nat) -> Nat:
   match x1:
     case 0n:
       acc
     case 1n+x11:
       acc = L.If(
         Nat,
-        (Grid.is_full(grid, x11, y1) && Grid.is_full(grid, x11, y2)) && Grid.is_full(grid, x2, y1),
+        (Grid_is_full(grid, x11, y1) && Grid_is_full(grid, x11, y2)) && Grid_is_full(grid, x2, y1),
         _ => Debug.trace(
           Nat,
           Nat.show(x11) ++ "," ++ Nat.show(y1) ++ "," ++ Nat.show(x2) ++ "," ++ Nat.show(y2),
@@ -142,23 +79,23 @@ def Grid.countRectangles.cells(+grid: Grid, +x1: Nat, +y1: Nat, +x2: Nat, +y2: N
         ),
         _ => acc
       )
-      Grid.countRectangles.cells(grid, x11, y1, x2, y2, acc)
+      Grid_countRectangles.cells(grid, x11, y1, x2, y2, acc)
 
-def Grid.countRectangles(+grid: Grid, +x1: Nat, y1: Nat, +x2: Nat, +y2: Nat, +acc: Nat) -> Nat:
+def Grid_countRectangles(+grid: Grid, +x1: Nat, y1: Nat, +x2: Nat, +y2: Nat, +acc: Nat) -> Nat:
   match y1:
     case 0n:
       acc
     case 1n++y11:
-      Grid.countRectangles(
+      Grid_countRectangles(
         grid,
         x1,
         y11,
         x2,
         y2,
-        Grid.countRectangles.cells(grid, x1, y11, x2, y2, acc)
+        Grid_countRectangles.cells(grid, x1, y11, x2, y2, acc)
       )
 
-def Grid.countSquares(+grid: Grid, +x1: Nat, +y1: Nat, +x2: Nat, +y2: Nat, +acc: Nat, +delta: Nat) -> Nat:
+def Grid_countSquares(+grid: Grid, +x1: Nat, +y1: Nat, +x2: Nat, +y2: Nat, +acc: Nat, +delta: Nat) -> Nat:
   match x1 y1:
     case 0n _:
       acc
@@ -167,7 +104,7 @@ def Grid.countSquares(+grid: Grid, +x1: Nat, +y1: Nat, +x2: Nat, +y2: Nat, +acc:
     case 1n++x1 1n+y1:
       acc = L.If(
         Nat,
-        ((((y1 >= delta : Nat) && (y2 >= delta : Nat)) && Grid.is_full(grid, (x1 + delta : Nat), (y1 - delta : Nat))) && Grid.is_full(grid, x1, (y2 - delta : Nat))) && Grid.is_full(grid, (x2 + delta : Nat), y1),
+        ((((y1 >= delta : Nat) && (y2 >= delta : Nat)) && Grid_is_full(grid, (x1 + delta : Nat), (y1 - delta : Nat))) && Grid_is_full(grid, x1, (y2 - delta : Nat))) && Grid_is_full(grid, (x2 + delta : Nat), y1),
         _ => Debug.trace(
           Nat,
           Nat.show(x1) ++ "," ++ Nat.show(y1) ++ "," ++ Nat.show(x2) ++ "," ++ Nat.show(y2) ++ "," ++ Nat.show(delta),
@@ -175,63 +112,63 @@ def Grid.countSquares(+grid: Grid, +x1: Nat, +y1: Nat, +x2: Nat, +y2: Nat, +acc:
         ),
         _ => acc
       )
-      Grid.countSquares(grid, x1, y1, x2, y2, acc, delta)
+      Grid_countSquares(grid, x1, y1, x2, y2, acc, delta)
 
-def Grid.traverse.cells(grid: Grid, col: Nat, +row: Nat, +acc: Nat, +delta: Nat) -> Nat:
+def Grid_traverse.cells(grid: Grid, col: Nat, +row: Nat, +acc: Nat, +delta: Nat) -> Nat:
   match grid col:
-    case Grid{+cells, +width, +height} 0n:
+    case Grid.Grid{+cells, +width, +height} 0n:
       acc
-    case Grid{+cells, +width, +height} 1n++col1:
+    case Grid.Grid{+cells, +width, +height} 1n++col1:
       acc = L.If(
         Nat,
-        Grid.is_full(grid, col1, row),
-        _ => Grid.countSquares(grid, col1, row, col1, row, acc, delta),
+        Grid_is_full(grid, col1, row),
+        _ => Grid_countSquares(grid, col1, row, col1, row, acc, delta),
         _ => acc
       )
-      Grid.traverse.cells(grid, col1, row, acc, delta)
+      Grid_traverse.cells(grid, col1, row, acc, delta)
 
-def Grid.traverse.rows(grid: Grid, row: Nat, acc: Nat, +delta: Nat) -> Nat:
+def Grid_traverse.rows(grid: Grid, row: Nat, acc: Nat, +delta: Nat) -> Nat:
   match grid row:
-    case Grid{+cells, +width, +height} 0n:
+    case Grid.Grid{+cells, +width, +height} 0n:
       acc
-    case Grid{+cells, +width, +height} 1n++row1:
-      Grid.traverse.rows(
+    case Grid.Grid{+cells, +width, +height} 1n++row1:
+      Grid_traverse.rows(
         grid,
         row1,
-        Grid.traverse.cells(grid, width, row1, acc, delta),
+        Grid_traverse.cells(grid, width, row1, acc, delta),
         delta
       )
 
-def Grid.traverse(delta: Nat, grid: Grid) -> Nat:
+def Grid_traverse(delta: Nat, grid: Grid) -> Nat:
   match grid:
-    case Grid{cells, width, +height}:
-      Grid.traverse.rows(grid, height, 0n, delta)
+    case Grid.Grid{cells, width, +height}:
+      Grid_traverse.rows(grid, height, 0n, delta)
 
-def Grid.traverse.rot.go(+grid: Grid, delta: Nat, acc: Nat) -> Nat:
+def Grid_traverse.rot.go(+grid: Grid, delta: Nat, acc: Nat) -> Nat:
   match delta:
     case 0n:
-      (acc + Grid.traverse(delta, grid) : Nat)
+      (acc + Grid_traverse(delta, grid) : Nat)
     case 1n++p:
-      Grid.traverse.rot.go(
+      Grid_traverse.rot.go(
         grid,
         p,
-        (acc + Grid.traverse(delta, grid) : Nat)
+        (acc + Grid_traverse(delta, grid) : Nat)
       )
 
-def Grid.traverse.rot(grid: Grid) -> Nat:
+def Grid_traverse.rot(grid: Grid) -> Nat:
   match grid:
-    case Grid{data, +width, height}:
-      Grid.traverse.rot.go(grid, width, 0n)
+    case Grid.Grid{data, +width, height}:
+      Grid_traverse.rot.go(grid, width, 0n)
 
 def exec1(s: String) -> Maybe<&2, Nat>:
   do Maybe<&2, Nat>:
     grid : Grid <- Grid.from_string(s)
-    return Grid.traverse(0n, grid)
+    return Grid_traverse(0n, grid)
 
 def exec2(s: String) -> Maybe<&2, Nat>:
   do Maybe<&2, Nat>:
     grid : Grid <- Grid.from_string(s)
-    return Grid.traverse.rot(grid)
+    return Grid_traverse.rot(grid)
 
 def main() -> IO(Unit):
   +grid4 = Grid.from_string(D.test4)

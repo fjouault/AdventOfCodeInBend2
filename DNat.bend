@@ -3,8 +3,17 @@ import Base
 type DNat is Data:
   DNat{neg:Bool,n:Nat}
 
+def from_nat(a: Nat)->DNat:
+  DNat{False{},a}
+
 def zero()->DNat:
   DNat{False{},0n}
+
+def one()->DNat:
+  DNat{False{},1n}
+
+def mone()->DNat:
+  DNat{True{},1n}
 
 def norm(self:DNat)->DNat:
   match self:
@@ -28,3 +37,16 @@ def show(self:DNat)->String:
           "+"++Nat.show(n)
         case True{}:
           "-"++Nat.show(n)
+
+def is_lt(a: DNat, b: DNat)->Bool:
+  match a b:
+    case DNat{_, 0n} DNat{_, 0n}:
+      False{}
+    case DNat{False{}, n} DNat{False{}, n2}:
+      Nat.is_lt(n,n2)
+    case DNat{False{}, n} DNat{True{}, n2}:
+      False{}
+    case DNat{True{}, n} DNat{False{}, n2}:
+      True{}
+    case DNat{True{}, n} DNat{True{}, n2}:
+      Nat.is_lt(n2,n)
