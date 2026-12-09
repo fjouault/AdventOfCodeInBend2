@@ -69,12 +69,41 @@ def add(
 
 def nested_values(
   -A: Data,
-  instrs: Multimap<A>
+  self: Multimap<A>
 )->+List<+List<A>>:
-  match instrs:
+  match self:
     case Multimap{map}:
       Map.values(
         &2,
         +List<A>,
         map
       )
+
+def map_nested_values(
+  ~A: Data,
+  ~B: Data,
+  ~f: +List<A>->+List<B>,
+  self: Multimap<A>,
+)->Multimap<B>:
+  match self:
+    case Multimap{map}:
+      Multimap{
+        Map.map_values(
+          +List<A>,
+          +List<B>
+          f,
+          map
+        )
+      }
+
+def sort_nested_values(
+  ~A: Data,
+  ~A.is_le: A->A->Bool,
+  self: Multimap<A> 
+)->Multimap<A>:
+  map_nested_values(
+    A,
+    A,
+    List.sort(A,A.is_le),
+    self
+  )

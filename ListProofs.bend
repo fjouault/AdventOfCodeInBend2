@@ -48,9 +48,23 @@ law tcshowEqShow:
   for xs: +List<A>
   {List.show(&2, A, f, xs) == List.tcshow(&2, A, f, xs) : String}
 
+
+def tcshowEqShow.lemma(
+  -A: Data,
+  f: A -> String,
+  t: +List<A>,
+  x: A,
+  acc: +List<A>
+) -> {List.tcshow.go2(&2, A, f, acc, String.append(f(x), List.show.go(&2, A, f, t))) == List.tcshow.go(&2, A, f, List.reverse.go(&2, A, t, x <> acc)) : String}:
+  match t:
+    case Nil{}:
+      {==}
+    case Con{y, r}:
+      tcshowEqShow.lemma(A, f, r, y, x <> acc)
+
 def tcshowEqShow(A, f, xs):
   match xs:
     case Nil{}:
       {==}
     case Con{h, t}:
-      ?a_cons
+      tcshowEqShow.lemma(A, f, t, h, [])

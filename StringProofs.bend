@@ -1,6 +1,8 @@
 import Base
 import ./String.bend as String
 import ./lib.bend as L
+import CharProofs.bend as Char
+import Bool.bend as Bool
 
 law String_append.id_r:
   for s: String
@@ -186,14 +188,6 @@ def joinEqTcJoin(xs, sep0):
       %Equal.sym(String, String.tcjoin.go(List.reverse.go(&2, String, t, [h]), "", sep, True{}), String.append(String.join.go(t, h, sep), ""), join_gen(t, h, [], "", sep, True{})) : {String.join.go(t, h, sep) == _ : String}
       String_append.id_r(String.join.go(t, h, sep))
 
-# Empty for True{…}, Unit for the others: refutes an equation between them.
-def Bool.disc_True(x: Bool) -> Type:
-  match x:
-    case True{}:
-      Empty
-    case False{}:
-      Unit
-
 law headTailOk:
   for x: String
   for e: {Nat.is_ge(String.length(x), 1n) == True{} : Bool}
@@ -208,11 +202,11 @@ def headTailOk(x, e, char):
       {==}
 
 def replaceSameEqId.lemma(
-  -char: Char,
-  -head: Char,
+  char: Char,
+  head: Char,
   -tail: String,
   x1: Bool,
-  x: {x1 == Char.is_eq(head, char) : Bool}
+  +x: {x1 == Char.is_eq(head, char) : Bool}
 ) -> {SCon{head, tail} == SCon{Bool.pick(
   Char,
   Char.is_eq(head, char),
@@ -222,7 +216,8 @@ def replaceSameEqId.lemma(
   match x1:
     case True{}:
       %x : {SCon{head, tail} == SCon{Bool.pick(Char, _, char, head), tail} : String}
-      ?TODO
+      %Char.is_eq.eq(head,char,x) : {SCon{head, tail} == SCon{_, tail} : String}
+      {==}
     case False{}:
       %x : {SCon{head, tail} == SCon{Bool.pick(Char, _, char, head), tail} : String}
       {==}
@@ -236,7 +231,7 @@ def replaceSameEqId(x, char):
   match x:
     case SNil{}:
       {==}
-    case SCon{head, tail}:
+    case SCon{+head, tail}:
       %replaceSameEqId(tail, char) : {SCon{head, tail} == SCon{Bool.pick(Char, Char.is_eq(head, char), char, head), _} : String}
       replaceSameEqId.lemma(
         char,

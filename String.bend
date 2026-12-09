@@ -76,3 +76,6 @@ def replace(+f: Char, +t: Char, s: String) -> String:
         ),
         replace(f, t, tail)
       }
+
+def s()->Data:
+  +List<String>

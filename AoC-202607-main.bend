@@ -11,9 +11,17 @@ import ./Map.bend as Map
 import ./lib.bend as L
 import ./Multimap.bend as Multimap
 import ./DNat.bend as DNat
+import ./Maybe.bend as Maybe
+import ./MyResult.bend as MyResult
 
-import bend-kit-regex@0.9.0.3/regex.bend as Re
+#import bend-kit-regex@0.9.0.3/regex.bend as Re
+import Re.bend as Re
 
+def Multimap(-A: Data)->Data:
+  Multimap.Multimap<A>
+
+def Pair2(-A: Data, -B: Data)->Data:
+  Pair2.Pair2(A,B)
 
 type Instr is Data:
   At{name:String,x:Nat,y:Nat}
@@ -21,9 +29,11 @@ type Instr is Data:
   Between{name:String,a:String,b:String}
   # to reverse Between:
   Reflect{name:String,a:String,b:String}
+  # to mark already visited dead ends
+  NotFeasible{name:String}
 
-def Instr.default()->Instr:
-  At{"INVALID",0n,0n}
+# def Instr.default()->Instr:
+#   At{"INVALID",0n,0n}
 
 def Instr.name(self:Instr)->String:
   match self:
@@ -34,6 +44,8 @@ def Instr.name(self:Instr)->String:
     case Between{name, a, b}:
       name
     case Reflect{name,a,b}:
+      name
+    case NotFeasible{name}:
       name
 
 def Instr.show(self:Instr)->String:
@@ -48,9 +60,13 @@ def Instr.show(self:Instr)->String:
       "Between{"++name++","++a++","++b++"}"
     case Reflect{name, a, b}:
       "Reflect{"++name++","++a++","++b++"}"
+    case NotFeasible{name}:
+      "NotFeasible{"++name++"}"
 
+def MyResult()->Data->Data:
+  MyResult.MyResult
 def MInstr()->Data:
-  Maybe<&2,Instr>
+  MyResult(Instr)
 def MInstrs()->Data:
   +List<MInstr>
 def Instrs()->Data:
@@ -66,106 +82,104 @@ type Pats is Data:
     is_between:Re.Regex
   }
 
-def MRegex()->Data:
-  Maybe<&2,Re.Regex>
+# def MRegex()->Data:
+#   Maybe<&2,Re.Regex>
 
-def Pats.new()->Maybe<&2,Pats>:
-  do Maybe<&2,Pats>:
+def Pats.new()->MyResult(Pats):
+  do MyResult<Pats>:
     is_at: Re.Regex <-
-        Re.compile("^([A-Z]+) is at (\\d+),(\\d+)$")
+      MyResult.map_err(
+        Re.Regex,
+        s=>"error parsing is_at: "++s
+        Re.compile("^([A-Z]+) is at (\\d+),(\\d+)$"),
+      )
     is_from: Re.Regex <-
-      Debug.trace(
-        MRegex
-        "parsed is_at"
+      MyResult.map_err(
+        Re.Regex,
+        s=>"error parsing is_from: "++s
         Re.compile("^([A-Z]+) is (\\+|-)(\\d+),(\\+|-)(\\d+) from ([A-Z]+)$")
       )
     is_between: Re.Regex <-
-      Debug.trace(
-        MRegex
-        "parsed is_from"
+      MyResult.map_err(
+        Re.Regex,
+        s=>"error parsing is_between: "++s
         Re.compile("^([A-Z]+) is between ([A-Z]+) and ([A-Z]+)$")
       )
-    return Debug.trace(
-      Pats
-      "parsed is_between"
-      Pats{is_at,is_from,is_between}
-    )
+    return Pats{is_at,is_from,is_between}
 
-def Span.show(m:Re.Span)->String:
-  match m:
-    case Re.Span{start, end}:
-      U32.show(start)++"-"++U32.show(end)
 
-def Match()->Data:
-  List<&2, Maybe<&2, Re.Span>>
-def Match.show(self:Match)->String:
-  List.show(
-    &2,
-    Maybe<&2,Re.Span>
-    Maybe.show(
-      &2
-      Re.Span
-      Span.show
-    )
+
+# def Match()->Data:
+#   List<&2, Maybe<&2, Re.Span>>
+
+
+def MMatch()->Data:
+  #Maybe<&2,Re.Match>
+  MyResult(Re.Match)
+def MMatch.show(self: MMatch)->String:
+  MyResult.show(
+    Re.Match,
+    Re.Match.show,
     self
   )
-def MMatch()->Data:
-  Maybe<&2,Match>
 def MMatches()->Data:
   +List<MMatch>
 
-def Span.get(self:Re.Span,s:String)->String:
-  match self:
-    case Re.Span{+start, end}:
-      String.take(
-        String.drop(s,U32.to_nat(start))
-        U32.to_nat((end - start:U32))
-      )
+# def Span.get(self:Re.Span,s:String)->String:
+#   match self:
+#     case Re.Span{+start, end}:
+#       String.take(
+#         String.drop(s,U32.to_nat(start))
+#         U32.to_nat((end - start:U32))
+#       )
 def Instr.At.from(+s:String,m:MMatch)->MInstr:
   match m:
-    case Some{[Some{a},Some{b},Some{c},Some{d}]}:
-      Some{At{
-        Span.get(b,s),
-        Nat.parse(Span.get(c,s)),
-        Nat.parse(Span.get(d,s))
+    case Done{[Some{a},Some{b},Some{c},Some{d}]}:
+      Done{At{
+        Re.Span.get(b,s),
+        Nat.parse(Re.Span.get(c,s)),
+        Nat.parse(Re.Span.get(d,s))
       }}
     case _:
-      None{}
+      Fail{"error: could not convert match to At: "++MMatch.show(m)}
 def Instr.From.from(+s:String,+m:MMatch)->MInstr:
   match m:
-    case Some{[Some{a},Some{b},Some{c},Some{d},Some{e},Some{f},Some{g}]}:
-      Some{From{
-        Span.get(b,s),
-        DNat.DNat{String.eq(Span.get(c,s),"-"),Nat.parse(Span.get(d,s))},
-        DNat.DNat{String.eq(Span.get(e,s),"-"),Nat.parse(Span.get(f,s))},
-        Span.get(g,s)
+    case Done{[Some{a},Some{b},Some{c},Some{d},Some{e},Some{f},Some{g}]}:
+      Done{From{
+        Re.Span.get(b,s),
+        DNat.DNat{String.eq(Re.Span.get(c,s),"-"),Nat.parse(Re.Span.get(d,s))},
+        DNat.DNat{String.eq(Re.Span.get(e,s),"-"),Nat.parse(Re.Span.get(f,s))},
+        Re.Span.get(g,s)
       }}
     case _:
-      Debug.trace(MInstr,"failed to parse "++Maybe.show(&2,Match,Match.show,m),
-       None{}
-      )
+     # Debug.trace(MInstr,"failed to parse "++Maybe.show(&2,Match,Match.show,m),
+       Fail{"error: could not convert match to From: "++MMatch.show(m)}
+      #)
 def Instr.Between.from(+s:String,m:MMatch)->MInstr:
   match m:
-    case Some{[Some{a},Some{b},Some{c},Some{d}]}:
-      Some{Between{
-        Span.get(b,s),
-        Span.get(c,s),
-        Span.get(d,s)
+    case Done{[Some{a},Some{b},Some{c},Some{d}]}:
+      Done{Between{
+        Re.Span.get(b,s),
+        Re.Span.get(c,s),
+        Re.Span.get(d,s)
       }}
     case _:
-      None{}
+      Fail{"error: could not convert match to At: "++MMatch.show(m)}
+
 def parse(pats:Pats,+s:String)->MInstr:
   match pats:
     case Pats{is_at, is_from, is_between}:
-      Maybe.or(
-        &2
+      MyResult.or_else(
         Instr
         Instr.At.from(s,Re.find(is_at,s))
-        Maybe.or(
-          &2
+        err1=>MyResult.or_else(
           Instr
           Instr.From.from(s,Re.find(is_from,s))
-          Instr.Between.from(s,Re.find(is_between,s))
+          err2=>MyResult.map_err(
+            Instr,
+            err3=>err1++" AND "++err2++" AND "++err3
+            Instr.Between.from(s,Re.find(is_between,s))
+          )
         )
       )
 
@@ -178,11 +192,14 @@ def LI.read.go(+pats:Pats,xs:Strings,acc:MInstrs)->MInstrs:
     case h <> t:
       LI.read.go(pats,t,parse(pats,h)<>acc)
 
-def to_map(instrs:MInstrs,+acc:Multimap.Multimap<Instr>)->Multimap.Multimap<Instr>:
+def to_map(
+  instrs:MInstrs,
+  +acc:Multimap.Multimap<Instr>
+)->Multimap.Multimap<Instr>:
   match instrs:
     case []:
       acc
-    case Some{+h} <> t:
+    case Done{+h} <> t:
       to_map(
         t,
         Multimap.add(
@@ -194,8 +211,9 @@ def to_map(instrs:MInstrs,+acc:Multimap.Multimap<Instr>)->Multimap.Multimap<Inst
       )
     case _ <> t:
       to_map(t,acc)
-def LI.parse(s:String)->Maybe<&2,LI>:
-  do Maybe<&2,LI>:
+
+def LI.parse(s:String)->MyResult(LI):
+  do MyResult<LI>:
   pats: Pats <- Pats.new()
   +parsed: MInstrs = LI.read.go(
     pats
@@ -208,14 +226,9 @@ def LI.parse(s:String)->Maybe<&2,LI>:
   )
   return Debug.trace(
     LI
-    List.show(
-      &2,
-      MInstr
-      Maybe.show(
-        &2
-        Instr
-        Instr.show
-      )
+    MyResult.s.show(
+      Instr
+      Instr.show
       parsed
     ),
     LI{to_map(parsed,Multimap.new(Instr))}
@@ -239,54 +252,101 @@ def LI.show(self:LI)->String:
 
 def MPoint()->Data:
   Maybe<&2,Point.Point>
+def MPoint.map(
+  f: Point.Point->Point.Point,
+  self:MPoint,
+)->MPoint:
+  match self:
+    case None{}:
+      None{}
+    case Some{value}:
+      Some{f(value)}
+def Find()->Data:
+  Pair2(MPoint,Multimap(Instr))
+def LI.find.go.go.go(
+  f:Point.Point->Point.Point->Point.Point,
+  a:Point.Point,b:Find
+)->Find:
+  match b:
+    case Tuple{fst, snd}:
+      match fst:
+        case None{}:
+          Tuple{None{},snd}
+        case Some{value}:
+          Tuple{Some{f(a,value)},snd}
 def LI.find.go.go(
   f:Point.Point->Point.Point->Point.Point,
-  a:MPoint,b:MPoint
-)->MPoint:
-  match a b:
-    case Some{a} Some{b}:
-      Some{f(a,b)}
-    case _ _:
-      None{}
-def Maybe.or2(
-  a
-  A:Kind(a)
-  m:Maybe<a,A>
-  f:Unit->Maybe<a,A>
-)->Maybe<a,A>:
-  match m:
-    case None{}:
-      f(Unit{})
-    case Some{value}:
-      Some{value}
-def LI.find.go?(+map:Multimap.Multimap<Instr>,instrs:Instrs,+oname:String,+visited:Set)->MPoint:
+  a:Find,b:Multimap(Instr)->Find
+)->Find:
+  match a:
+    case Tuple{fst,snd}:
+      match fst:
+        case None{}:
+          Tuple{None{},snd}
+        case Some{value}:
+          LI.find.go.go.go(f,value,b(snd))
+  # match a b:
+  #   case Some{a} Some{b}:
+  #     Some{f(a,b)}
+  #   case _ _:
+  #     None{}
+
+
+def Find.map(
+  f: Point.Point->Point.Point,
+  self:Find,
+)->Find:
+  match self:
+    case Tuple{fst, snd}:
+      match fst:
+        case None{}:
+          Tuple{None{},snd}
+        case Some{value}:
+          Tuple{Some{f(value)},snd}
+def Find.or_else(
+  a:Find,
+  b:Multimap(Instr)->Find
+)->Find:
+  match a:
+    case Tuple{fst, snd}:
+      match fst:
+        case None{}:
+          b(snd)
+        case Some{value}:
+          a
+def MPoint.show(self:MPoint)->String:
+  Maybe.show(&2,Point.Point,Point.show,self)
+def Find.show(self:Find)->String:
+  match self:
+    case Tuple{fst, snd}:
+      MPoint.show(fst)
+def LI.find.go?(
+  +map:Multimap(Instr),
+  instrs:Instrs,
+  +oname:String,
+  +visited:Set
+)->Find:
   match instrs:
     case instr<>+t:
       match instr:
         case At{name, +x, +y}:
-          Some{
-            Debug.trace(Point.Point,name++":"++Nat.show(x)++","++Nat.show(y),
-              Point.Point{x,y}
-            )
-          }
+          Debug.debug(Find,name,Find.show,
+            Tuple{Some{Point.Point{x,y}},map}
+          )
         case From{name, +dx, +dy, +froms}:
           L.If(
-            MPoint
-            Set.has2(visited,froms)
+            Find
+            Debug.trace(Bool,"trying: "++Instr.show(instr),
+            Set.has2(visited,froms))
             _=>LI.find.go(map,t,oname,visited)
-            _=>Maybe.or2(
-              &2,
-              Point.Point,
-              Maybe.map(
-                &2
-                Point.Point
-                Point.Point
+            _=>Find.or_else(
+              Find.map(
                 from=>Point.plus(from,dx,dy)
-                Debug.trace(Maybe<&2,Point.Point>,froms,
+                Debug.debug(Find,froms,Find.show,
                   LI.find.go(map,Multimap.get(Instr,map,froms),oname,Set.add(visited,froms))
                 )
               )
-              _=>LI.find.go(map,t,oname,visited)
+              map=>LI.find.go(map,t,oname,visited)
             )
           )
           #Debug.trace(Point.Point,name++":"++Point.show(Point.plus(from,dx,dy))++" from("++froms++":"++Point.show(from)++")",
@@ -294,25 +354,24 @@ def LI.find.go?(+map:Multimap.Multimap<Instr>,instrs:Instrs,+oname:String,+visit
           #)
         case Between{name, +as, +bs}:
           L.If(
-            MPoint
+            Find
+            Debug.trace(Bool,"trying: "++Instr.show(instr),
             Bool.or(
               Set.has2(visited,as),
               Set.has2(visited,bs)
-            )
+            ))
             _=>LI.find.go(map,t,oname,visited)
-            _=>Maybe.or2(
-              &2
-              Point.Point
+            _=>Find.or_else(
               LI.find.go.go(
                 a=>b=>Point.middle(a,b),
-                Debug.trace(MPoint,as,
+                Debug.debug(Find,as,Find.show,
                   LI.find.go(map,Multimap.get(Instr,map,as),as,Set.add(visited,as))
                 )
-                Debug.trace(MPoint,bs,
+                +map=>Debug.debug(Find,bs,Find.show,
                   LI.find.go(map,Multimap.get(Instr,map,bs),bs,Set.add(visited,bs))
                 )
               )
-              _=>LI.find.go(map,t,oname,visited)
+              map=>LI.find.go(map,t,oname,visited)
             )
           )
           #Debug.trace(Point.Point,name++":"++Point.show(Point.middle(a,b))++" between("++as++":"++Point.show(a)++","++bs++":"++Point.show(b)++")",
@@ -320,38 +379,48 @@ def LI.find.go?(+map:Multimap.Multimap<Instr>,instrs:Instrs,+oname:String,+visit
           #)
         case Reflect{name, +as, +bs}:
           L.If(
-            MPoint
+            Find
+            Debug.trace(Bool,"trying: "++Instr.show(instr),
             Bool.or(
               Set.has2(visited,as)
               Set.has2(visited, bs)
-            )
+            ))
             _=>LI.find.go(map,t,oname,visited)
-            _=>Maybe.or2(
-              &2
-              Point.Point
+            _=>Find.or_else(
               LI.find.go.go(
                 a=>+b=>(b + b - a:Point),
-                Debug.trace(MPoint,as,
+                Debug.debug(Find,as,Find.show,
                   LI.find.go(map,Multimap.get(Instr,map,as),as,Set.add(visited,as))
                 )
-                Debug.trace(MPoint,bs,
+                +map=>Debug.debug(Find,bs,Find.show,
                   LI.find.go(map,Multimap.get(Instr,map,bs),bs,Set.add(visited,bs))
                 )
               )
-              _=>LI.find.go(map,t,oname,visited)
+              map=>LI.find.go(map,t,oname,visited)
             )
           )
           #Debug.trace(Point.Point,name++":"++Point.show(Point.middle(a,b))++" reflect("++as++":"++Point.show(a)++","++bs++":"++Point.show(b)++")",
             
           #)
+        case NotFeasible{name}:
+          # this is a dead end
+          Tuple{None{},map}
     case _:
-      None{}
+      Tuple{None{},map}
 
 def LI.find(self:LI,+name:String)->MPoint:
   match self:
     case LI{+instrs}:
-      LI.find.go(instrs,Multimap.get(Instr,instrs,name),name,Set.add(MTip{},name))
-  #Point.Point{0n,0n}
+      Pair2.fst(
+        MPoint
+        Multimap(Instr)
+        LI.find.go(
+          instrs,
+          Multimap.get(Instr,instrs,name),
+          name,
+          Set.add(MTip{},name)
+        )
+      )
  
  def LI.complete.go.go(instrs:Instrs,+acc:Multimap.Multimap<Instr>)->Multimap.Multimap<Instr>:
   match instrs:
@@ -359,16 +428,36 @@ def LI.find(self:LI,+name:String)->MPoint:
       acc
     case At{name, x, y}<>t:
       LI.complete.go.go(t,acc)
-    case From{name, dx, dy, +from}<>t:
-        LI.complete.go.go(
-          t,
-          Multimap.add(
-            Instr
-            acc
-            from
-            From{from,DNat.neg(dx),DNat.neg(dy),name}
-          )
+    case From{+name, +dx, +dy, +from}<>t:
+      +dx = DNat.norm(dx)
+      +dy = DNat.norm(dy)
+
+       # to alias points that have the same relative position to another one
+       # a priori non necessary
+      # +tname = from++DNat.show(dx)++DNat.show(dy)
+      # acc = Multimap.add(
+      #   Instr
+      #   acc
+      #   tname
+      #   From{tname,DNat.neg(dx),DNat.neg(dy),name}
+      # )
+      # +tname = name++DNat.show(DNat.neg(dx))++DNat.show(DNat.neg(dy))
+      # acc = Multimap.add(
+      #   Instr
+      #   acc
+      #   tname
+      #   From{tname,dx,dy,from}
+      # )
+
+      LI.complete.go.go(
+        t,
+        Multimap.add(
+          Instr
+          acc
+          from
+          From{from,DNat.neg(dx),DNat.neg(dy),name}
         )
+      )
     case Between{+name, +a, +b}<>t:
       +acc = Multimap.add(
         Instr
@@ -382,11 +471,44 @@ def LI.find(self:LI,+name:String)->MPoint:
         b
         Reflect{b,a,name}
       )
+
+      # to alias points that are between the same pair of points
+      +tname = a++"+"++b
+      acc = Multimap.add(
+        Instr
+        acc
+        tname
+        From{tname,DNat.zero,DNat.zero,name}
+      )
+      acc = Multimap.add(
+        Instr
+        acc
+        name
+        From{name,DNat.zero,DNat.zero,tname}
+      )
+      +tname = b++"+"++a
+      acc = Multimap.add(
+        Instr
+        acc
+        tname
+        From{tname,DNat.zero,DNat.zero,name}
+      )
+      acc = Multimap.add(
+        Instr
+        acc
+        name
+        From{name,DNat.zero,DNat.zero,tname}
+      )
+
       LI.complete.go.go(
         t
         acc
       )
     case Reflect{name, a, b}<>t:
+      LI.complete.go.go(t,acc)
+    case NotFeasible{name}<>t:
+      # should not happen at this stage
+      # dead end marking happens during find
       LI.complete.go.go(t,acc)
 def LI.complete.go(instrs:+List<Instrs>,acc:Multimap.Multimap<Instr>)->LI:
   match instrs:
@@ -394,38 +516,61 @@ def LI.complete.go(instrs:+List<Instrs>,acc:Multimap.Multimap<Instr>)->LI:
       LI{acc}
     case h <> t:
       LI.complete.go(t,LI.complete.go.go(h,acc))
-      
+
+def Instr.is_le(a:Instr,b:Instr)->Bool:
+  match a b:
+    case At{name, x, y} _:
+      True{}
+    case _ _:
+      False{}
+def Instrs.sort(self:Instrs)->Instrs:
+  List.sort(
+    Instr,
+    Instr.is_le,
+    self
+  )
+def LI.sort(self: LI)->LI:
+  match self:
+    case LI{instrs}:
+      LI{
+        Multimap.sort_nested_values(
+          Instr,
+          Instr.is_le,
+          instrs
+        )
+      }
+
 def LI.complete(li:LI)->LI:
   match li:
     case LI{+instrs}:
-      LI.complete.go(
-        Multimap.nested_values(Instr,instrs)
-        instrs
+      LI.sort(
+        LI.complete.go(
+          Multimap.nested_values(Instr,instrs)
+          instrs
+        )
       )
-def MPoint.show(self:MPoint)->String:
-  Maybe.show(&2,Point.Point,Point.show,self)
+
 def main()->IO(Unit):
-  +li = Maybe.map(
-    &2
+  +li = MyResult.map(
     LI
     LI
     LI.complete
-    LI.parse(D.data1)
+    LI.parse(
+      #D.test1
+      D.data1
+    )
   )
   do IO<Unit>:
-    IO.print(Maybe.show(
-      &2,
+    IO.print(MyResult.show(
       LI,
       LI.show,
       li
     ))
     
-    IO.print(Maybe.show(
-      &2,
+    IO.print(MyResult.show(
       MPoint,
       MPoint.show,
-      Maybe.map(
-        &2
+      MyResult.map(
         LI,
         MPoint
         li=>LI.find(li,

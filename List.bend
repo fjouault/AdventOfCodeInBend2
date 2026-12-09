@@ -1,4 +1,5 @@
 import Base
+#import String.bend as String
 
 def tcreplicate.go(-A: Data, n: Nat, +x: A, acc: +List<A>) -> +List<A>:
   match n:
@@ -10,19 +11,22 @@ def tcreplicate.go(-A: Data, n: Nat, +x: A, acc: +List<A>) -> +List<A>:
 def tcreplicate(-A: Data, n: Nat, +x: A) -> List<&2, A>:
   tcreplicate.go(A, n, x, [])
 
-def tcshow.go(~a: Quant, ~A: Kind(a), ~f: A -> String, xs: List<a, A>, acc: String) -> String:
+def tcshow.go2(~a: Quant, ~A: Kind(a), ~f: A -> String, xs: List<a, A>, acc: String) -> String:
   match xs:
     case Nil{}:
-      acc
+      "["++acc
     case Con{h, t}:
-      tcshow.go(~a, ~A, ~f, t, ", " ++ f(h) ++ acc)
+      tcshow.go2(~a, ~A, ~f, t, f(h)++", "++acc)
 
-def tcshow(~a: Quant, ~A: Kind(a), ~f: A -> String, xs: List<a, A>) -> String:
+def tcshow.go(~a: Quant, ~A: Kind(a), ~f: A -> String, xs: List<a, A>) -> String:
   match xs:
     case Nil{}:
       "[]"
     case Con{h, t}:
-      tcshow.go(~a, ~A, ~f, t, "[" ++ f(h))
+      tcshow.go2(~a, ~A, ~f, t, f(h)++"]")
+
+def tcshow(~a: Quant, ~A: Kind(a), ~f: A -> String, xs: List<a, A>) -> String:
+  tcshow.go(a,A,f,List.reverse(a,A,xs))
 
 def map2.go(~A: Data, ~B: Data, ~f: A -> B, xs: +List<A>, acc: +List<B>) -> +List<B>:
   match xs:
@@ -51,3 +55,9 @@ def sum(xs: +List<Nat>, acc: Nat) -> Nat:
       acc
     case Con{h, t}:
       sum(t, (h + acc : Nat))
+
+# def main()->IO(Unit):
+#   do IO<Unit>:
+#     IO.print(tcshow(
+#       &2,String,x=>x,String.tcsplit("a b c d",' ')
+#     ))

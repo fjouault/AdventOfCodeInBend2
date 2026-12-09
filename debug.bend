@@ -17,3 +17,11 @@ def trace(-A: Type, msg: String, x: A) -> A:
 # x, for any kind: a the quantity (&0, &1 or &2), as List.length takes it
 def trace_at(-a: Quant, -A: Kind(a), msg: String, x: A) -> A:
   x
+
+def debug(
+  -A: Data,
+  msg: String,
+  show: A -> String,
+  +x: A
+) -> A:
+  trace(A, msg ++ ": " ++ show(x), x)

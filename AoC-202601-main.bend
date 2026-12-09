@@ -5,6 +5,7 @@ import ./AoC-202601-data.bend as D
 import ./debug.bend as Debug
 import ./String.bend as String
 import ./List.bend as List
+import Pair2.bend as Pair2
 
 def compose(-A: Type, -B: Type, -C: Type, f: B -> C, g: A -> B, x: A) -> C:
   f(g(x))
@@ -12,8 +13,7 @@ def compose(-A: Type, -B: Type, -C: Type, f: B -> C, g: A -> B, x: A) -> C:
 # type Count is Data:
 #   Count{value:Nat,count:Nat}
 def Count() -> Data:
-  Sigma<&2, &2, String, _ => Nat>
-
+  Pair2.Pair2(String,Nat)
 def Count.fst(c: Count) -> String:
   match c:
     case Tuple{fst, snd}:
@@ -29,10 +29,10 @@ def Count.show(c: Count) -> String:
     case Tuple{fst, snd}:
       "Tuple{" ++ fst ++ ", " ++ Nat.show(snd) ++ "}"
 
-def debug(-A: Data, msg: String, show: A -> String, +x: A) -> A:
-  Debug.trace(A, msg ++ ": " ++ show(x), x)
-
-def List2.sumBy.go(xs: +List<Nat>, +acc: Map<&2, Nat>) -> +List<Count>:
+def List2.sumBy.go(
+  xs: +List<Nat>,
+  +acc: Map<&2, Nat>
+) -> +List<Count>:
   match xs:
     case Nil{}:
       Map.to_list(
@@ -62,26 +62,26 @@ def exec(~x1: Nat -> Nat -> Bool, s: String) -> Nat:
       Count,
       Nat,
       x => Maybe.default(&2, Nat, Nat.read(Count.fst(x)), 0n),
-      debug(
+      Debug.debug(
         +List<Count>,
         "take",
         List.tcshow(&2, Count, Count.show),
         List.take(
           &2,
           Count,
-          debug(
+          Debug.debug(
             +List<Count>,
             "sort",
             List.tcshow(&2, Count, Count.show),
             List.sort(
               Count,
               x => y => x1(Count.snd(x), Count.snd(y)),
-              debug(
+              Debug.debug(
                 +List<Count>,
                 "sumBy",
                 List.tcshow(&2, Count, Count.show),
                 List2.sumBy(
-                  debug(
+                  Debug.debug(
                     +List<Nat>,
                     "map",
                     List.tcshow(&2, Nat, Nat.show),
