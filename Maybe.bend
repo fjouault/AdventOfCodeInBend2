@@ -41,3 +41,19 @@ def s.show(
     )
     self
   )
+
+def filter(
+  A: Data,
+  f: A->Bool,
+  m: Maybe<&2,A>
+)->Maybe<&2,A>:
+  match m:
+    case None{}:
+      None{}
+    case Some{+value}:
+      Bool.pick(
+        Maybe<&2,A>,
+        f(value),
+        m,
+        None{}
+      )

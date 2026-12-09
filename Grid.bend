@@ -5,9 +5,13 @@ import Point.bend as Point
 import ./DNat.bend as DNat
 import lib.bend as L
 import ./Point.bend as Point2
+import ./Maybe.bend as Maybe
 
 def Point()->Data:
   Point.Point
+
+def MPoint()->Data:
+  Maybe<&2,Point>
 
 def DNat()->Data:
   DNat.DNat
@@ -191,3 +195,20 @@ def eq(a: Grid, b: Grid)->Bool:
           List_is_eq(&2, Char, Char.is_eq)
           cells,cells2
         )
+
+def find_first(~f:Char->Bool,self:Grid)->MPoint:
+  traverse(
+    MPoint,
+    grid=>x=>y=>c=>acc=>Maybe.or(
+      &2,Point,acc,
+      Maybe.map(
+        &2,Char,Point,_=>Point.new(x,y),
+        Maybe.filter(
+          Char,f,
+          get(Some{grid},Point.new(x,y))
+        )
+      )
+    ),
+    self,
+    None{}
+  )

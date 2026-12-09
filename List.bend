@@ -61,3 +61,15 @@ def sum(xs: +List<Nat>, acc: Nat) -> Nat:
 #     IO.print(tcshow(
 #       &2,String,x=>x,String.tcsplit("a b c d",' ')
 #     ))
+
+def tclength.go(
+  a,A:Kind(a),xs:List<a,A>,acc:Nat
+)->Nat:
+  match xs:
+    case []:
+      acc
+    case h <> t:
+      tclength.go(a,A,t,1n+acc)
+
+def tclength(a,A:Kind(a),xs:List<a,A>)->Nat:
+  tclength.go(a,A,xs,0n)

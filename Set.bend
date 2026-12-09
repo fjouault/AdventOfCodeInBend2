@@ -35,3 +35,6 @@ def intersection.go(a:+List<String>,+b:Set,+acc:Set)->Set:
       )
 def intersection(a:Set,b:Set)->Set:
   intersection.go(Set.to_list(a),b,Set.new)
+
+def is_empty(set: Set()) -> Bool:
+  Nat.is_eq(Set.size(set), 0n)
