@@ -516,7 +516,11 @@ def Grid_count(~f:Char->Bool,self:Grid)->Nat:
         List.map2(
           +List<Char>,
           Nat,
-          List.length(&2,Char),
+          xs=>List.length(&2,Char,
+            List.filter(
+              Char,f,xs
+            )
+          ),
           cells
         ),
         0n

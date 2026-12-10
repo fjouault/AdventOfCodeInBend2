@@ -1,9 +1,9 @@
 import Base
 import List.bend as List
 import String.bend as String
-import Point.bend as Point
+import ./Point.bend as Point
 import ./DNat.bend as DNat
-import lib.bend as L
+import ./lib.bend as L
 import ./Point.bend as Point2
 import ./Maybe.bend as Maybe
 
@@ -128,7 +128,7 @@ def traverse.cols(
   cells: +List<Char>,
   +x: Nat,
   +y: Nat,
-  acc: A
+  +acc: A
 )->A:
   match cells:
     case []:
@@ -211,4 +211,22 @@ def find_first(~f:Char->Bool,self:Grid)->MPoint:
     ),
     self,
     None{}
+  )
+
+def find_all(~f:Char->Bool,self:Grid)->Point.s:
+  traverse(
+    Point.s,
+    grid=>x=>y=>c=>+acc=>Maybe.default(
+      &2,Point.s,
+      Maybe.map(
+        &2,Char,Point.s,_=>Point.new(x,y)<>acc,
+        Maybe.filter(
+          Char,f,
+          get(Some{grid},Point.new(x,y))
+        )
+      ),
+      acc
+    ),
+    self,
+    []
   )

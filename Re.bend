@@ -10,6 +10,19 @@ def MyResult()->Data->Data:
 def Span()->Data:
   Re.Span
 
+def Span.new(start:U32,end:U32)->Span:
+  Re.Span{start,end}
+
+def Span.start(self:Span)->U32:
+  match self:
+    case Re.Span{start, end}:
+      start
+
+def Span.end(self:Span)->U32:
+  match self:
+    case Re.Span{start, end}:
+      end
+
 def Span.show(m:Re.Span)->String:
   match m:
     case Re.Span{start, end}:

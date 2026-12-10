@@ -44,3 +44,6 @@ def add(a:Point,b:Point)->Point:
   match a b:
     case Point{x, y} Point{x2, y2}:
       Point{(x + x2:Nat),(y + y2:Nat)}
+
+def s()->Data:
+  +List<Point>
