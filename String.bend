@@ -79,3 +79,9 @@ def replace(+f: Char, +t: Char, s: String) -> String:
 
 def s()->Data:
   +List<String>
+
+def s.show(self:s)->String:
+  List.show(
+    &2,String,x=>x,self
+  )
+    

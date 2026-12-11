@@ -1,5 +1,6 @@
 import Base
 import ./DNat.bend as DNat
+import ./List.bend as List
 
 type Point is Data:
   Point{x: Nat, y: Nat}
@@ -47,3 +48,8 @@ def add(a:Point,b:Point)->Point:
 
 def s()->Data:
   +List<Point>
+
+def s.show(self:s)->String:
+  List.tcshow(
+    &2,Point,show,self
+  )

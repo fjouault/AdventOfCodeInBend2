@@ -50,3 +50,13 @@ def is_lt(a: DNat, b: DNat)->Bool:
       True{}
     case DNat{True{}, n} DNat{True{}, n2}:
       Nat.is_lt(n2,n)
+
+def plus(+a: Nat, b: DNat)->Nat:
+  match b:
+    case DNat{neg, +n}:
+      Bool.pick(
+        Nat,
+        neg,
+        (a - n:Nat)
+        (a + n:Nat)
+      )

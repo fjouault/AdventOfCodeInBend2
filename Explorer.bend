@@ -10,31 +10,37 @@ import ./Set.bend as Set
 type Explo is Data:
   Explo{frontier: Set(), visited: Set()}
 
-type STR<-C: Data, -A: Data> is Type:
+# S: static data 
+# C: configuration
+# A: action
+type STR<-S: Data, -C: Data, -A: Data> is Type:
   STR{
-    initial: +List<C>,
-    actions: C->+List<A>,
-    exec: C->A->C
+    initial: S->+List<C>,
+    actions: S->C->+List<A>,
+    exec: S->C->A->C
   }
 
 def STR.initial(
-  C: Data, A: Data, self:STR<C,A>
-)->+List<C>:
+  -S: Data, -C: Data, -A: Data,
+  self: STR<S,C,A>
+)->S->+List<C>:
   match self:
     case STR{initial, actions, exec}:
       initial
 
 def STR.exec(
-  -C: Data, -A: Data, str: STR<C,A>
-)->C->A->C:
-  match str:
+  -S: Data, -C: Data, -A: Data,
+  self: STR<S,C,A>
+)->S->C->A->C:
+  match self:
     case STR{initial, actions, exec}:
       exec
 
 def STR.actions(
-  -C: Data, -A: Data, str: STR<C,A>
-)->C->+List<A>:
-  match str:
+  -S: Data, -C: Data, -A: Data,
+  self: STR<S,C,A>
+)->S->C->+List<A>:
+  match self:
     case STR{initial, actions, exec}:
       actions
 
@@ -72,9 +78,11 @@ def trace(-A: Data, msg: String, enabled: Bool, +x: A) -> A:
   )
 
 def explore.go(
+  ~S: Data,
   ~A: Data,
-  ~str:STR<String,A>,
+  ~str:STR<S,String,A>,
   ~accept:String->Bool,
+  +s: S,
   actions: +List<A>,
   +config: String,
   +explo: Explo
@@ -82,13 +90,13 @@ def explore.go(
   match actions:
     case Nil{}:
       explo
-    case Con{+button, t}:
-      +newConfig = STR.exec(String,A,str,config,button)
+    case Con{+action, t}:
+      +newConfig = STR.exec(S,String,A,str,s,config,action)
       L.If(
         Explo
         accept(newConfig)
         _=>explo,
-        _=>ret = explore.go(A,str,accept,t, config, Explo.add(
+        _=>ret = explore.go(S,A,str,accept,s,t, config, Explo.add(
           explo,
           newConfig
         ))
@@ -109,9 +117,11 @@ def explore.go(
 #   ), 0n)
 
 def explore2(
-  ~A:Data,
-  ~str:STR<String,A>,
+  ~S: Data,
+  ~A: Data,
+  ~str: STR<S,String,A>,
   ~accept: String->Bool,
+  +s: S,
   depth: Nat,
   configs: +List<String>,
   +explo: Explo
@@ -127,9 +137,11 @@ def explore2(
             Set.is_empty(Explo.frontier(explo)),
             _ => Explo.visited(explo),
             _ => explore2(
+              S,
               A,
               str,
               accept,
+              s,
               depthp,
               Set.to_list(Explo.frontier(explo)),
               Debug.trace(
@@ -146,17 +158,21 @@ def explore2(
           )
         case Con{+config, t}:
           explore2(
+            S,
             A,
             str,
             accept,
+            s,
             depth,
             t,
             #keypad,
             explore.go(
+              S,
               A,
               str,
               accept,
-              STR.actions(String,A,str,config),
+              s,
+              STR.actions(S,String,A,str,s,config),
               config,
               explo
             )
@@ -166,13 +182,15 @@ def Explo.new() -> Explo:
   Explo{MTip{}, MTip{}}
 
 def explore(
+  ~S: Data,
   ~A:Data,
-  ~str:STR<String,A>,
+  ~str:STR<S,String,A>,
   ~accept:String->Bool,
+  +s: S,
   depth: Nat,
 ) -> Set():
   explore2(
-    A,str,accept,depth,
-    STR.initial(String,A,str),
+    S,A,str,accept,s,depth,
+    STR.initial(S,String,A,str,s),
     Explo.new
   )

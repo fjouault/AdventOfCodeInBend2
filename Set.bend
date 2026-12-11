@@ -1,6 +1,7 @@
 import Base
 import ./Nat.bend as Nat
 import ./Pair2.bend as Pair2
+import ./String.bend as String
 
 def show(set: Set()) -> String:
   List.show(
@@ -35,6 +36,24 @@ def intersection.go(a:+List<String>,+b:Set,+acc:Set)->Set:
       )
 def intersection(a:Set,b:Set)->Set:
   intersection.go(Set.to_list(a),b,Set.new)
+
+def union(a: Set, b: Set)->Set:
+  Set.from_list(
+    List.append(
+      &2,String,
+      Set.to_list(a),Set.to_list(b)
+    )
+  )
+
+def diff.go(b:String.s,a:Set)->Set:
+  match b:
+    case []:
+      a
+    case h <> t:
+      diff.go(t,Set.del(a,h))
+
+def diff(a: Set, b: Set)->Set:
+  diff.go(Set.to_list(b),a)
 
 def is_empty(set: Set()) -> Bool:
   Nat.is_eq(Set.size(set), 0n)
