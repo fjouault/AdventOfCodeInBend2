@@ -1,4 +1,9 @@
 import Base
+import ./MyResult.bend as MyResult
+import ./Nat.bend as Nat
+
+def MyResult(-a: Quant,-A: Kind(a))->Kind(a):
+  MyResult.MyResult(a,A)
 
 type DNat is Data:
   DNat{neg:Bool,n:Nat}
@@ -38,6 +43,22 @@ def show(self:DNat)->String:
         case True{}:
           "-"++Nat.show(n)
 
+def Bool.is_eq(a: Bool, b: Bool)->Bool:
+  match a b:
+    case False{} False{}:
+      True{}
+    case True{} True{}:
+      True{}
+    case _ _:
+      False{}
+
+def is_eq(a: DNat, b: DNat)->Bool:
+  match a b:
+    case DNat{neg, n} DNat{neg2, n2}:
+        Bool.is_eq(neg,neg2)
+      &&
+        Nat.is_eq(n,n2)
+
 def is_lt(a: DNat, b: DNat)->Bool:
   match a b:
     case DNat{_, 0n} DNat{_, 0n}:
@@ -51,6 +72,9 @@ def is_lt(a: DNat, b: DNat)->Bool:
     case DNat{True{}, n} DNat{True{}, n2}:
       Nat.is_lt(n2,n)
 
+def is_gt(a: DNat, b: DNat)->Bool:
+  is_lt(b, a)
+
 def plus(+a: Nat, b: DNat)->Nat:
   match b:
     case DNat{neg, +n}:
@@ -60,3 +84,41 @@ def plus(+a: Nat, b: DNat)->Nat:
         (a - n:Nat)
         (a + n:Nat)
       )
+
+def parse(s:String)->MyResult.MyResult(&2,DNat):
+  match s:
+    case SNil{}:
+      Fail{"error parsing DNat from empty String"}
+    case SCon{'+', cs}:
+      do MyResult<&2,DNat>:
+        n: Nat <- Nat.parser(cs)
+        Done{DNat{False{},n}}
+    case SCon{'-', cs}:
+      do MyResult<&2,DNat>:
+        n: Nat <- Nat.parser(cs)
+        Done{DNat{True{},n}}
+    case _:
+      do MyResult<&2,DNat>:
+        n: Nat <- Nat.parser(s)
+        Done{DNat{False{},n}}
+
+def add(a: DNat, b: DNat)->DNat:
+  match a b:
+    case DNat{False{}, n} DNat{False{}, n2}:
+      DNat{False{}, (n + n2:Nat)}
+    case DNat{False{}, +n} DNat{True{}, +n2}:
+      Bool.pick(
+        DNat,
+        Nat.is_ge(n,n2),
+        DNat{False{}, (n - n2:Nat)},
+        DNat{True{}, (n2 - n:Nat)}
+      )
+    case DNat{True{}, +n} DNat{False{}, +n2}:
+      Bool.pick(
+        DNat,
+        Nat.is_ge(n,n2),
+        DNat{True{}, (n - n2:Nat)},
+        DNat{False{}, (n2 - n:Nat)}
+      )
+    case DNat{True{}, n} DNat{True{}, n2}:
+      DNat{True{}, (n + n2:Nat)}

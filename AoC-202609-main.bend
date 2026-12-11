@@ -536,7 +536,7 @@ def exec2(+grid:Grid)->Set:
       _=>actions,
       _=>exec
     },
-    accept,
+    _=>accept,
     grid,
     Debug.trace(
       Nat,"nb to fill: "++Nat.show(n),

@@ -4,8 +4,8 @@ import Maybe.bend as Maybe
 
 import bend-kit-regex@0.9.0.3/regex.bend as Re
 
-def MyResult()->Data->Data:
-  MyResult.MyResult
+def MyResult(-A: Data)->Data:
+  MyResult.MyResult(&2,A)
 
 def Span()->Data:
   Re.Span
@@ -67,7 +67,7 @@ def Span.get(self:Re.Span,s:String)->String:
 
 def compile(+s: String)->MyResult(Regex):
   MyResult.map(
-    Re.Regex,Regex,
+    &2,Re.Regex,Regex,
     re=>Regex{re,s},
     Maybe.ok_or(
       &2,&2,String,Re.Regex,

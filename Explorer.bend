@@ -81,7 +81,7 @@ def explore.go(
   ~S: Data,
   ~A: Data,
   ~str:STR<S,String,A>,
-  ~accept:String->Bool,
+  ~accept:S->String->Bool,
   +s: S,
   actions: +List<A>,
   +config: String,
@@ -94,7 +94,7 @@ def explore.go(
       +newConfig = STR.exec(S,String,A,str,s,config,action)
       L.If(
         Explo
-        accept(newConfig)
+        accept(s,newConfig)
         _=>explo,
         _=>ret = explore.go(S,A,str,accept,s,t, config, Explo.add(
           explo,
@@ -120,7 +120,7 @@ def explore2(
   ~S: Data,
   ~A: Data,
   ~str: STR<S,String,A>,
-  ~accept: String->Bool,
+  ~accept: S->String->Bool,
   +s: S,
   depth: Nat,
   configs: +List<String>,
@@ -185,7 +185,7 @@ def explore(
   ~S: Data,
   ~A:Data,
   ~str:STR<S,String,A>,
-  ~accept:String->Bool,
+  ~accept:S->String->Bool,
   +s: S,
   depth: Nat,
 ) -> Set():

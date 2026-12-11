@@ -1,32 +1,35 @@
 import Base
 
-def MyResult(A: Data)->Data:
-  Result<&2,&2,String,A>
+def MyResult(a,-A: Kind(a))->Kind(a):
+  Result<&2,a,String,A>
 
 def bind(
-  A: Data,
-  B: Data,
-  r: MyResult(A),
-  f: A->MyResult(B)
-)->MyResult(B):
-  Result.bind(&2,&2,String,A,B,r,f)
+  a,
+  -A: Kind(a),
+  -B: Kind(a),
+  r: MyResult(a,A),
+  f: A->MyResult(a,B)
+)->MyResult(a,B):
+  Result.bind(&2,a,String,A,B,r,f)
 
-def pure(A: Data, x: A)->MyResult(A):
-  Result.pure(&2,&2,String,A,x)
+def pure(a, -A: Data, x: A)->MyResult(a,A):
+  Result.pure(&2,a,String,A,x)
 
 def map(
-  A: Data,
-  B: Data,
+  a,
+  -A: Kind(a),
+  -B: Kind(a),
   f: A->B,
-  self: MyResult(A)
-)->MyResult(B):
-  Result.map(&2,&2,String,A,B,f,self)
+  self: MyResult(a,A)
+)->MyResult(a,B):
+  Result.map(&2,a,String,A,B,f,self)
 
 def map_err(
-  A: Data,
+  a,
+  -A: Kind(a),
   f: String->String,
-  self: MyResult(A)
-)->MyResult(A):
+  self: MyResult(a,A)
+)->MyResult(a,A):
   match self:
     case Fail{error}:
       Fail{f(error)}
@@ -34,9 +37,10 @@ def map_err(
       self
 
 def show(
-  A: Data,
+  a,
+  -A: Kind(a),
   A.show: A->String,
-  self: MyResult(A)
+  self: MyResult(a,A)
 )->String:
   match self:
     case Fail{error}:
@@ -45,10 +49,11 @@ def show(
       "Done{"++A.show(value)++"}"
 
 def or_else(
-  -A: Data,
-  self: MyResult(A),
-  f: String->MyResult(A)
-)->MyResult(A):
+  a,
+  -A: Kind(a),
+  self: MyResult(a,A),
+  f: String->MyResult(a,A)
+)->MyResult(a,A):
   match self:
     case Fail{error}:
       f(error)
@@ -56,15 +61,17 @@ def or_else(
       self
 
 def s.show(
-  ~A: Data,
+  ~a: Quant,
+  ~A: Kind(a),
   ~A.show: A->String,
-  self: +List<MyResult(A)>
+  self: List<a,MyResult(a,A)>
 )->String:
   List.show(
-    &2,
-    MyResult(A),
+    a,
+    MyResult(a,A),
     show(
-      A
+      a,
+      A,
       A.show
     )
     self

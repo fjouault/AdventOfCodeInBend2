@@ -5,8 +5,8 @@ import Maybe.bend as Maybe
 import Re.bend as Re
 import String.bend as String
 
-def MyResult()->Data->Data:
-  MyResult.MyResult
+def MyResult(-a: Quant, -A: Kind(a))->Kind(a):
+  MyResult.MyResult(a, A)
 
 type Problem is Data:
   Problem{seed:String,start:Nat,length:Nat}
@@ -22,21 +22,16 @@ def Problem.show(self: Problem)->String:
       "Problem{"++seed++","++Nat.show(start)++
       ","++Nat.show(length)++"}"
 
-def Nat.parse(+s: String)->MyResult(Nat):
-  Maybe.ok_or(
-    &2,&2,String,Nat,
-    Nat.read(s)
-    "failed to parse into Nat: "++String.quote(s)
-  )
-
-def parse.go.go(+s: String, m: Re.Match)->MyResult(Problem):
+def parse.go.go(
+  +s: String, m: Re.Match
+)->MyResult(&2,Problem):
   match m:
     case [_,Some{seed},Some{start},Some{length}]:
-      do MyResult<Problem>:
-        start: Nat <- Nat.parse(
+      do MyResult<&2,Problem>:
+        start: Nat <- Nat.parser(
           Re.Span.get(start,s)
         )
-        length: Nat <- Nat.parse(
+        length: Nat <- Nat.parser(
           Re.Span.get(length,s)
         )
       Done{Problem{
@@ -50,16 +45,16 @@ def parse.go.go(+s: String, m: Re.Match)->MyResult(Problem):
 def parse.go(
   regex: Re.Regex,
   +s: String
-)->MyResult(Problem):
-  do MyResult<Problem>:
+)->MyResult(&2,Problem):
+  do MyResult<&2,Problem>:
     m: Re.Match <- Re.find(regex,s)
     parse.go.go(s,m)
 
 def parse(
-  regex:MyResult(Re.Regex),
+  regex:MyResult(&2,Re.Regex),
   s: String
-)->MyResult(Problem):
-  do MyResult<Problem>:
+)->MyResult(&2,Problem):
+  do MyResult<&2,Problem>:
     regex: Re.Regex <- regex
     parse.go(regex, s)
 
@@ -107,26 +102,25 @@ def wrap(self:String,+len:Nat)->String.s:
   )
 
 def main()->IO(Unit):
-  +regex: MyResult(Re.Regex) =
+  +regex: MyResult(&2,Re.Regex) =
     Re.compile("^Seed: ([a-z]+)
 Password start: (\\d+)
 Password length: (\\d+)$")
   do IO<Unit>:
     IO.print(MyResult.show(
-      String,
+      &2,String,
       x=>x,
       MyResult.map(
-        Problem,
-        String,
+        &2,Problem,String,
         Problem.exec,
         parse(regex,D.data1)
       )
     ))
     IO.print(MyResult.show(
-      String.s,
+      &2,String.s,
       List.show(&2,String,x=>x),
       MyResult.map(
-        Problem,
+        &2,Problem,
         String.s,
         p=>wrap(expand(150n,Problem.seed(p),0n),74n),
         parse(regex,D.test1)

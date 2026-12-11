@@ -11,6 +11,8 @@ import ./DNat.bend as DNat
 import ./Explorer.bend as Explorer
 import ./Nat.bend as Nat
 import ./Set.bend as Set
+import ./lib.bend as L
+import ./debug.bend as Debug
 
 def MyResult()->Data->Data:
   MyResult.MyResult
@@ -194,6 +196,7 @@ def initial(
   match region:
     case Region{grid, robots, shelters}:
       [Config{robots}]
+      #[Config{[Point.new(1n,1n)]}]
 
 def Action.id(actuon:Action)->Nat:
   match actuon:
@@ -351,6 +354,24 @@ def execute_string(
     )
   )
 
+def accept(
+  region: Region, config: Config
+)->Bool:
+  match region config:
+    case Region{grid, _, shelters} Config{robots}:
+      Point.s.is_eq(shelters, robots)
+
+def accept_string(
+  region: Region, config: String
+)->Bool:
+  +ret = accept(region, Config.parse(config))
+  L.If(
+    Bool,
+    ret
+    _=>Debug.trace(Bool,"found",ret),
+    _=>ret
+  )
+
 def exec1(world: World)->Set:
   match world:
     case World{Nil{}}:
@@ -364,7 +385,7 @@ def exec1(world: World)->Set:
           actions_string,
           execute_string
         },
-        _=>False{},
+        accept_string,
         region,
         100n
       )
@@ -376,6 +397,7 @@ def main()->IO(Unit):
       World,World.show,world
     ))
 
+    # List.sort in Set.show overflows the stack
     IO.print(MyResult.show(
       Set,Set.show,
       MyResult.map(
