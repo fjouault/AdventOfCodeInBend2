@@ -57,3 +57,15 @@ def filter(
         m,
         None{}
       )
+
+def is_eq(
+  -A: Data, A.is_eq: A->A->Bool,
+  x: Maybe<&2, A>, y: Maybe<&2, A>
+)->Bool:
+  match x y:
+    case None{} None{}:
+      True{}
+    case Some{value} Some{value2}:
+      A.is_eq(value, value2)
+    case _ _:
+      False{}

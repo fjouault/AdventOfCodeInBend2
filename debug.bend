@@ -9,6 +9,7 @@
 #   Debug.trace(Nat, "n = " ++ Nat.show(n), f(n))
 
 import Base
+import ./lib.bend as L
 
 # x, for a type of Data (Nat, U32, a list, a type of yours)
 def trace(-A: Type, msg: String, x: A) -> A:
@@ -17,6 +18,18 @@ def trace(-A: Type, msg: String, x: A) -> A:
 # x, for any kind: a the quantity (&0, &1 or &2), as List.length takes it
 def trace_at(-a: Quant, -A: Kind(a), msg: String, x: A) -> A:
   x
+
+def ctrace(
+  -A: Data, cond: Bool, msg: A->String, +x: A
+)->A:
+  L.If(
+    A,
+    cond,
+    _=>trace(
+      A, msg(x), x
+    ),
+    _=>x
+  )
 
 def debug(
   -A: Data,

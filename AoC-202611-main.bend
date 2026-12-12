@@ -8,6 +8,8 @@ import ./List.bend as List
 import ./lib.bend as L
 import ./Nat.bend as Nat
 import ./debug.bend as Debug
+import ./Explorer.bend as Explorer
+import ./Set.bend as Set
 
 def DNat()->Data:
   DNat.DNat
@@ -329,22 +331,24 @@ def Cond.eval(self: Cond, acc: DNat)->Bool:
     case CAll{}:
       True{}
 
-def Instr.exec(self: Instr, +acc: DNat)->DNat:
-  match self:
-    case AccPlus{n, cond}:
-      Bool.pick(
-        DNat,
-        Cond.eval(cond, acc),
-        DNat.add(acc, n),
-        acc
-      )
-    case MinusAcc{n, cond}:
-      Bool.pick(
-        DNat,
-        Cond.eval(cond, acc),
-        DNat.add(n, DNat.neg(acc)),
-        acc
-      )
+def Instr.exec(self: Instr, acc: DNat)->DNat:
+  match acc:
+    case +acc:
+      match self:
+        case AccPlus{n, cond}:
+          Bool.pick(
+            DNat,
+            Cond.eval(cond, acc),
+            DNat.add(acc, n),
+            acc
+          )
+        case MinusAcc{n, cond}:
+          Bool.pick(
+            DNat,
+            Cond.eval(cond, acc),
+            DNat.add(n, DNat.neg(acc)),
+            acc
+          )
 
 def Program.exec.go(
   instrs: +List<Instr>, +acc: DNat
@@ -368,25 +372,224 @@ def Program.exec(program:Program)->DNat:
         instrs, DNat.from_nat(2026n)
       )
 
+def Instr.reverse.go(
+  self: Instr, acc: DNat
+)->DNat.s:
+ match acc:
+  case +acc:
+  match self:
+    case AccPlus{n, +cond}:
+      +pacc = (acc - n:DNat)
+      List.append(
+        &2,DNat,
+        Bool.pick(
+          DNat.s,
+          Cond.eval(cond, pacc),
+          [pacc],
+          [
+            #acc
+          ]
+        ),
+        Bool.pick(
+          DNat.s,
+          Cond.eval(cond,acc),
+          [],
+          # Bool.pick(
+          #   DNat.s,
+          #   Cond.eval(cond, pacc),
+            [acc],
+          #   []
+          # )
+        )
+      )
+    case MinusAcc{n, +cond}:
+      +pacc = (n - acc:DNat)
+      List.append(
+        &2,DNat,
+        Bool.pick(
+          DNat.s,
+          Cond.eval(cond, pacc),
+          [
+            pacc
+          ],
+          [
+            #acc
+          ]
+        ),
+        Bool.pick(
+          DNat.s,
+          Cond.eval(cond, acc),
+          [],
+          # Bool.pick(
+          #   DNat.s,
+          #   Cond.eval(cond, pacc),
+            [acc],
+          #   []
+          # )
+        )
+      )
+
+def Instr.reverse(
+  self: Instr, acc: DNat
+)->DNat.s:
+  +self = self
+  +acc = acc
+  +ret = Instr.reverse.go(self,acc)
+  redone = List.map22(
+    DNat,DNat,Instr,Instr.exec,
+    self, ret
+  )
+  check: Bool = List.foldr(
+    &2,Bool,Bool,Bool.and,
+    List.map22(
+      DNat,Bool,DNat,
+      x=>y=>DNat.is_eq(DNat.norm(x),DNat.norm(y)),
+      acc, redone
+    ), True{}
+  )
+  Debug.ctrace(
+    DNat.s,
+    Bool.not(check),
+    x=>"error redoing "++Instr.show(
+      self
+    )++" (src: "++DNat.s.show(ret)++", target: "++DNat.show(acc)++
+      "): "++List.tcshow(
+      &2,DNat,DNat.show,
+      List.map22(
+        DNat,DNat,Instr,i=>n=>Instr.exec(i,n),
+        self, ret
+      )
+    ),
+    ret
+  )
+
+def List_unique(
+  ~A: Data, ~A.show: A->String,
+  ~A.read: String->A, xs: +List<A>
+)->+List<A>:
+  List.map2(
+    String,A,
+    A.read,
+    Set.to_list(
+      Set.from_list(
+        List.map2(
+          A,String,A.show,
+          xs
+        )
+      )
+    )
+  )
+
+def Program.reverse.go(
+  instrs: +List<Instr>,
+  +acc: DNat.s
+)->DNat.s:
+  match instrs:
+    case []:
+      acc
+    case +h <> +t:
+      Program.reverse.go(
+        t,
+        Debug.debug(
+          DNat.s,
+          Nat.show(List.length(&2,Instr,instrs))
+          ++": "++Instr.show(h)++": "++
+          Nat.show(List.tclength(&2,DNat,acc)),
+          x=>Set.show(Set.from_list(List.map2(
+            DNat,String,DNat.show,x
+          ))),
+
+          List_unique(
+            DNat, DNat.show,
+            x=>MyResult_default(
+              &2,DNat,
+              DNat.parse(x),DNat.zero
+            ),
+            List.flatMap22(
+              DNat,DNat,Instr,
+              Instr.reverse,
+              h,
+              acc
+            )
+          )
+          # List.map2(
+          #   String,DNat,
+          #   x=>MyResult_default(
+          #     &2,DNat,
+          #     DNat.parse(x),DNat.zero
+          #   ),
+          #   Set.to_list(
+          #     Set.from_list(
+          #       List.map2(
+          #         DNat,String,DNat.show,
+          #         List.flatMap22(
+          #           DNat,DNat,Instr,
+          #           Instr.reverse,
+          #           h,
+          #           acc
+          #         )
+          #       )
+          #     )
+          #   )
+          # )
+
+        )
+      )
+
+def Program.reverse(
+  self:Program,
+  acc: DNat
+)->Set:
+  match self:
+    case Program{instrs}:
+      Set.from_list(
+        List.map2(
+          DNat,String,DNat.show
+          Program.reverse.go(
+            List.reverse(
+              &2,Instr,instrs
+            ),[acc]
+          )
+        )
+      )
+
 def main()->IO(Unit):
   +test1 = Program.parse(D.test1)
   +data1 = Program.parse(D.data1)
   do IO<Unit>:
-    IO.print(MyResult.show(
-      &2, Instr, Instr.show, Instr.parse(D.test1)
-    ))
+    # IO.print(MyResult.show(
+    #   &2, Instr, Instr.show,
+    #   Instr.parse(D.test1)
+    # ))
     
-    IO.print(D.test1)
-    IO.print(MyResult.show(
-      &2, Program, Program.show,
-      test1
-    ))
+    # IO.print(D.test1)
+    # IO.print(MyResult.show(
+    #   &2, Program, Program.show,
+    #   test1
+    # ))
     
+    # IO.print(MyResult.show(
+    #   &2,DNat,DNat.show,
+    #   MyResult.map(
+    #     &2,Program,DNat,
+    #     Program.exec,
+    #     data1
+    #   )
+    # ))
+
     IO.print(MyResult.show(
-      &2,DNat,DNat.show,
+      &2,Nat,Nat.show,
       MyResult.map(
-        &2,Program,DNat,
-        Program.exec,
+        &2,Program,Nat,
+        p=>Set.size(
+          Debug.debug(
+            Set,"",Set.show,
+            Program.reverse(
+              p,DNat.from_nat(2026n)
+            )
+          )
+        ),
+        #test1
         data1
       )
     ))

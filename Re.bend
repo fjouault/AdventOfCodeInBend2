@@ -3,6 +3,7 @@ import ./MyResult.bend as MyResult
 import ./Maybe.bend as Maybe
 import ./List.bend as List
 import ./Pair2.bend as Pair2
+import ./String.bend as String
 # import ./debug.bend as Debug
 
 import bend-kit-regex@0.9.0.3/regex.bend as Re
@@ -76,7 +77,7 @@ def Match2.show(self: Match2)->String:
 def Span.get(self:Re.Span,s:String)->String:
   match self:
     case Re.Span{+start, end}:
-      String.take(
+      String.tctake(
         String.drop(s,U32.to_nat(start))
         U32.to_nat((end - start:U32))
       )
@@ -113,7 +114,7 @@ def Match.shift(
       h<>Match.shift(t, offset)
   # List.map2(
   #   Maybe<&2,Re.Span>,Maybe<&2,Re.Span>,
-  #   ?a,
+  #   a,
   #   ms
   # )
 

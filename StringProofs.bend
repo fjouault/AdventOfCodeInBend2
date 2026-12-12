@@ -240,3 +240,34 @@ def replaceSameEqId(x, char):
         Char.is_eq(head, char),
         {==}
       )
+
+law tctakeEqTake:
+  for s: String
+  for n: Nat
+  {String.take(s,n)==String.tctake(s,n):String}
+
+def tctake.lemma(
+  s: String,
+  n: Nat,
+  acc: String
+) -> {String.reverse.go(acc, String.take(s, n)) == String.tctake.go(s, n, acc) : String}:
+  match s n:
+    case SNil{} 0n:
+      {==}
+    case SNil{} 1n+p:
+      {==}
+    case SCon{c, cs} 0n:
+      {==}
+    case SCon{c, cs} 1n+p:
+      tctake.lemma(cs, p, SCon{c, acc})
+
+def tctakeEqTake(s,n):
+  match s n:
+    case SNil{} 0n:
+      {==}
+    case SNil{} 1n+p:
+      {==}
+    case SCon{c, cs} 0n:
+      {==}
+    case SCon{c, cs} 1n+p:
+      tctake.lemma(cs, p, SCon{c, ""})

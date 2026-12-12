@@ -28,9 +28,9 @@ def Room.name(self: Room)->String:
 def Room.show(self: Room)->String:
   match self:
     case Room{name, rec, mun}:
-      "Room{"++name++","++
-      Grid.show(Some{rec})++","++
-      Grid.show(Some{mun})++"}"
+      "Room{"++name++",\n"++
+      Grid.show2(Some{rec})++",\n"++
+      Grid.show2(Some{mun})++"}"
 
 def World()->Data:
   Map<&2,Room>
@@ -86,5 +86,8 @@ def main()->IO(Unit):
   do IO<Unit>:
     IO.print(MyResult.show(
       &2,World,World.show,
-      World.parse(D.test1)
+      World.parse(
+       # D.test1
+        D.data1
+      )
     ))

@@ -84,4 +84,27 @@ def s.show(self:s)->String:
   List.show(
     &2,String,x=>x,self
   )
-    
+
+def tclength.go(s: String, acc: Nat)->Nat:
+  match s:
+    case SNil{}:
+      acc
+    case SCon{c, cs}:
+      tclength.go(cs,1n+acc)
+
+def tclength(self: String)->Nat:
+  tclength.go(self,0n)
+
+def tctake.go(
+  s: String,
+  n: Nat,
+  acc: String
+)->String:
+  match s n:
+    case SCon{c, cs} 1n+p:
+      tctake.go(cs,p,SCon{c,acc})
+    case _ _:
+      String.reverse(acc)
+
+def tctake(self: String, n: Nat)->String:
+  tctake.go(self,n,"")

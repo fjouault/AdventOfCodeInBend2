@@ -42,6 +42,56 @@ def map2(~A: Data, ~B: Data, ~f: A -> B, xs: +List<A>) -> +List<B>:
     map2.go(~A, ~B, ~f, xs, [])
   )
 
+def map22.go(
+  ~A: Data, ~B: Data, ~C: Data,
+  ~f: C -> A -> B, +c: C, xs: +List<A>,
+  acc: +List<B>
+) -> +List<B>:
+  match xs:
+    case Nil{}:
+      acc
+    case Con{h, t}:
+      map22.go(
+        ~A, ~B, ~C, ~f, c, t, f(c, h) <> acc
+      )
+
+def map22(
+  ~A: Data, ~B: Data, ~C: Data,
+  ~f: C -> A -> B, c: C, xs: +List<A>
+) -> +List<B>:
+  List.reverse(
+    &2,
+    B,
+    map22.go(A, B, C, f, c, xs, [])
+  )
+
+def flatMap22.go(
+  ~A: Data, ~B: Data, ~C: Data,
+  ~f: C -> A -> +List<B>, +c: C, xs: +List<A>,
+  acc: +List<B>
+) -> +List<B>:
+  match xs:
+    case Nil{}:
+      acc
+    case Con{h, t}:
+      flatMap22.go(
+        ~A, ~B, ~C, ~f, c, t,
+        List.append(
+          &2,B,
+          List.reverse(&2,B,f(c, h)), acc
+        )
+      )
+
+def flatMap22(
+  ~A: Data, ~B: Data, ~C: Data,
+  ~f: C -> A -> +List<B>, c: C, xs: +List<A>
+) -> +List<B>:
+  List.reverse(
+    &2,
+    B,
+    flatMap22.go(A, B, C, f, c, xs, [])
+  )
+
 def product(xs: +List<Nat>, acc: Nat) -> Nat:
   match xs:
     case Nil{}:

@@ -2,9 +2,10 @@ import Base
 import ./Nat.bend as Nat
 import ./Pair2.bend as Pair2
 import ./String.bend as String
+import ./List.bend as List
 
 def show(set: Set()) -> String:
-  List.show(
+  List.tcshow(
     &2,
     String,
     s => s,

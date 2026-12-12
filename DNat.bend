@@ -1,6 +1,7 @@
 import Base
 import ./MyResult.bend as MyResult
 import ./Nat.bend as Nat
+import ./List.bend as List
 
 def MyResult(-a: Quant,-A: Kind(a))->Kind(a):
   MyResult.MyResult(a,A)
@@ -122,3 +123,14 @@ def add(a: DNat, b: DNat)->DNat:
       )
     case DNat{True{}, n} DNat{True{}, n2}:
       DNat{True{}, (n + n2:Nat)}
+
+def s()->Data:
+  +List<DNat>
+
+def s.show(self: s)->String:
+  List.tcshow(
+    &2, DNat, show, self
+  )
+
+def sub(a: DNat, b: DNat)->DNat:
+  add(a, neg(b))

@@ -13,3 +13,6 @@ def parser(
     Nat.read(s)
     "failed to parse into Nat: "++String.quote(s)
   )
+
+def s()->Data:
+  +List<Nat>

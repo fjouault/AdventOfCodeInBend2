@@ -45,22 +45,34 @@ def Region.parse(s:String)->MyResult(&2,Region):
     )
     +robots: Point.s =
       Grid.find_all(
-        Char.is_eq('@'),grid
+        Char.is_eq('@'),
+        # Debug.trace(Grid,"here",
+          grid
+        # )
       )
       #"error: could not find robot @ in:\n"++s
     +shelters: Point.s =
       Grid.find_all(
-        Char.is_eq('S'),grid
+        Char.is_eq('S'),
+        # Debug.trace(Grid,"here",
+          grid
+        # )
       )
-    grid: Grid = List.foldr(
+    grid: Grid = List.foldl(
       &2,Point,Grid,
-      p=>grid=>Grid.set(grid,p,'.'),
-      robots,grid
+      grid=>p=>Grid.set(grid,p,'.'),
+      robots,
+      # Debug.trace(Grid,"here",
+        grid
+      # )
     )
-    grid: Grid = List.foldr(
+    grid: Grid = List.foldl(
       &2,Point,Grid,
-      p=>grid=>Grid.set(grid,p,'.'),
-      shelters,grid
+      grid=>p=>Grid.set(grid,p,'.'),
+      shelters,
+      # Debug.trace(Grid,"here",
+        grid
+      # )
     )
     #grid: Grid = Grid.set(grid,robot,'.')
     Done{Region{grid,robots,shelters}}
@@ -82,32 +94,39 @@ def World.show(self:World)->String:
         &2,Region,Region.show,regions
       )++"}"
 
-def World.parse.go?(
+def World.parse.go(
+  fuel: Nat,
   +s:String,
   +splitter:Re.Regex,
   m:MyResult(&2,Re.Match),
   acc:String.s
 )->MyResult(&2,String.s):
-  match m:
-    case Fail{error}:
+  match fuel:
+    case 0n:
       Done{List.reverse(&2,String,s<>acc)}
-    case Done{[Some{+value}]}:
-      h = Re.Span.get(Re.Span.new(
-        0,Re.Span.start(value)
-      ),s)
-      +tail = Re.Span.get(Re.Span.new(
-        Re.Span.end(value),
-        U32.from_nat(String.length(s))
-      ),s)
-      World.parse.go(
-        tail,splitter,
-        Re.find(splitter,tail),
-        h<>acc
-      )
-    case Done{m}:
-      Fail{"could not understand match: "++
-        Re.Match.show(m)
-      }
+    case 1n+fuelp:
+      match m:
+        case Fail{error}:
+          Done{List.reverse(&2,String,s<>acc)}
+        case Done{[Some{+value}]}:
+          h = Re.Span.get(Re.Span.new(
+            0,Re.Span.start(value)
+          ),s)
+          +tail = Re.Span.get(Re.Span.new(
+            Re.Span.end(value),
+            U32.from_nat(String.tclength(s))
+          ),s)
+          World.parse.go(
+            fuelp,tail,splitter,
+            # Debug.trace(MyResult(&2,Re.Match),"here",
+              Re.find(splitter,tail)
+            # ),
+            h<>acc
+          )
+        case Done{m}:
+          Fail{"could not understand match: "++
+            Re.Match.show(m)
+          }
 
 def List_map3.go(
   ~A: Data,
@@ -118,7 +137,7 @@ def List_map3.go(
 )->MyResult(&2,+List<B>):
   match xs:
     case []:
-      Done{acc}
+      Done{List.reverse(&2,B,acc)}
     case h <> t:
       do MyResult<&2,+List<B>>:
         h: B <- f(h)
@@ -140,15 +159,24 @@ def World.parse(+s:String)->MyResult(&2,World):
   do MyResult<&2,World>:
     +splitter: Re.Regex <- Re.compile("\n\n")
     xs: String.s <- World.parse.go(
+      # Debug.trace(Nat,"length",
+        String.tclength(s),
+      # ),
       s,splitter,Re.find(splitter,s),[]
     )
     xs: +List<Region> <- List_map3(
       String,Region,Region.parse,
-      xs
+      # Debug.trace(String.s,"here",
+        xs
+      # )
     )
+    # Debug.trace(MyResult(&2,World),"here",
     Done{World{
-      xs
+      # Debug.trace(+List<Region>,"here",
+        xs
+      # )
     }}
+    # )
 
 type Config is Data:
   Config{robots:Point.s}
@@ -340,10 +368,58 @@ def initial_string(region: Region)->String.s:
     Config,String,Config.show,initial(region)
   )
 
+def actions2.go(
+  +region: Region,
+  +config: Config,
+  actions: Actions,
+  +only_id: Maybe<&2, Nat>
+)->Actions:
+  match region config:
+    case Region{grid, _, shelters} Config{robots}:
+      match actions:
+        case []:
+          []
+        case +h <> +t:
+          +id = Action.id(h)
+          L.If(
+            Actions,
+            Maybe.is_eq(
+              Point, Point.is_eq,
+              List.get(
+                &2, Point, shelters, id
+              ),
+              List.get(
+                &2, Point, robots, id
+              )
+            ),
+            _=>actions2.go(region, config, t, only_id),
+            _=>
+              L.If(
+                Actions,
+                  Maybe.is_none(&2, Nat, only_id)
+                ||
+                  Maybe.is_eq(
+                    Nat, Nat.is_eq, only_id, Some{id}
+                  )
+                ,
+                _=>h<>actions2.go(region, config, t, Some{id})
+                _=>[]
+              )
+          )
+
+def actions2(
+  +region: Region,
+  +config: Config
+)->Actions:
+  actions2.go(
+    region, config, actions(region, config),
+    None{}
+  )
+
 def actions_string(
   region: Region, config: String
 )->Actions:
-  actions(region,Config.parse(config))
+  actions2(region,Config.parse(config))
 
 def execute_string(
   region: Region,
@@ -374,35 +450,82 @@ def accept_string(
     _=>ret
   )
 
-def exec1(world: World)->Set:
+def exec1.go(
+  regions: +List<Region>,
+  acc: Nat.s
+)->Nat.s:
+  match regions:
+    case Nil{}:
+      acc
+    case region<>t:
+      exec1.go(
+        t,
+        Explorer.Explo.accepted_depth(
+          Explorer.explore(
+            Region,
+            Action,
+            Unit,
+            Explorer.STR{
+              initial_string,
+              actions_string,
+              execute_string
+            },
+            accept_string,
+            Explorer.Guide{
+              _=>True{},
+              explo=>
+                +explo = explo
+                L.If(
+                  Bool,
+                  Explorer.Explo.accepted(explo),
+                  _=>
+                    Debug.trace(
+                      Bool,""++Nat.show(
+                        Explorer.Explo.accepted_depth(explo)
+                      ),
+                      True{}
+                    ),
+                  _=>False{}
+                )
+            },
+            Debug.debug(
+              Region,"",Region.show,
+              region
+            ),
+            4290000000n
+          )
+        )<>acc
+      )
+
+def exec1(world: World)->Nat:
   match world:
     case World{Nil{}}:
-      Set.new()
+      0n
     case World{region<>t}:
-      Explorer.explore(
-        Region,
-        Action,
-        Explorer.STR{
-          initial_string,
-          actions_string,
-          execute_string
-        },
-        accept_string,
-        region,
-        100n
+      List.product(
+        exec1.go(region<>t, []),
+        1n
       )
 
 def main()->IO(Unit):
-  +world = World.parse(D.test1)
+  +data1 =
+    # Debug.trace(MyResult(&2,World),"data1 parsed",
+      World.parse(D.data1)
+    # )
+  +test1 = World.parse(D.test1)
   do IO<Unit>:
     IO.print(MyResult.show(
-      &2,World,World.show,world
+      &2,World,World.show,data1
     ))
 
     # List.sort in Set.show overflows the stack
     IO.print(MyResult.show(
-      &2,Set,Set.show,
+      &2,Nat,
+      #x=>List.tcshow(&2,String,x=>x,Set.to_list(x)),
+      Nat.show,#x=>(Set.size(x)),
       MyResult.map(
-        &2,World,Set,exec1,world
+        &2,World,Nat,exec1,data1
       )
     ))
+
+    #IO.sleep(20000)
