@@ -63,10 +63,14 @@ def Instr.show(self:Instr)->String:
     case NotFeasible{name}:
       "NotFeasible{"++name++"}"
 
-def MyResult()->Data->Data:
-  MyResult.MyResult
+def MyResult(
+  -a: Quant,
+  -A: Kind(a)
+)->Kind(a):
+  MyResult.MyResult(a,A)
+
 def MInstr()->Data:
-  MyResult(Instr)
+  MyResult(&2,Instr)
 def MInstrs()->Data:
   +List<MInstr>
 def Instrs()->Data:
@@ -85,23 +89,23 @@ type Pats is Data:
 # def MRegex()->Data:
 #   Maybe<&2,Re.Regex>
 
-def Pats.new()->MyResult(Pats):
-  do MyResult<Pats>:
+def Pats.new()->MyResult(&2,Pats):
+  do MyResult<&2,Pats>:
     is_at: Re.Regex <-
       MyResult.map_err(
-        Re.Regex,
+        &2, Re.Regex,
         s=>"error parsing is_at: "++s
         Re.compile("^([A-Z]+) is at (\\d+),(\\d+)$"),
       )
     is_from: Re.Regex <-
       MyResult.map_err(
-        Re.Regex,
+        &2,Re.Regex,
         s=>"error parsing is_from: "++s
         Re.compile("^([A-Z]+) is (\\+|-)(\\d+),(\\+|-)(\\d+) from ([A-Z]+)$")
       )
     is_between: Re.Regex <-
       MyResult.map_err(
-        Re.Regex,
+        &2,Re.Regex,
         s=>"error parsing is_between: "++s
         Re.compile("^([A-Z]+) is between ([A-Z]+) and ([A-Z]+)$")
       )
@@ -115,10 +119,10 @@ def Pats.new()->MyResult(Pats):
 
 def MMatch()->Data:
   #Maybe<&2,Re.Match>
-  MyResult(Re.Match)
+  MyResult(&2,Re.Match)
 def MMatch.show(self: MMatch)->String:
   MyResult.show(
-    Re.Match,
+    &2,Re.Match,
     Re.Match.show,
     self
   )
@@ -170,13 +174,13 @@ def parse(pats:Pats,+s:String)->MInstr:
   match pats:
     case Pats{is_at, is_from, is_between}:
       MyResult.or_else(
-        Instr
+        &2,Instr
         Instr.At.from(s,Re.find(is_at,s))
         err1=>MyResult.or_else(
-          Instr
+          &2,Instr
           Instr.From.from(s,Re.find(is_from,s))
           err2=>MyResult.map_err(
-            Instr,
+            &2,Instr,
             err3=>err1++" AND "++err2++" AND "++err3
             Instr.Between.from(s,Re.find(is_between,s))
           )
@@ -212,8 +216,8 @@ def to_map(
     case _ <> t:
       to_map(t,acc)
 
-def LI.parse(s:String)->MyResult(LI):
-  do MyResult<LI>:
+def LI.parse(s:String)->MyResult(&2,LI):
+  do MyResult<&2,LI>:
   pats: Pats <- Pats.new()
   +parsed: MInstrs = LI.read.go(
     pats
@@ -227,7 +231,7 @@ def LI.parse(s:String)->MyResult(LI):
   return Debug.trace(
     LI
     MyResult.s.show(
-      Instr
+      &2,Instr
       Instr.show
       parsed
     ),
@@ -552,9 +556,7 @@ def LI.complete(li:LI)->LI:
 
 def main()->IO(Unit):
   +li = MyResult.map(
-    LI
-    LI
-    LI.complete
+    &2,LI,LI,LI.complete,
     LI.parse(
       #D.test1
       D.data1
@@ -562,16 +564,16 @@ def main()->IO(Unit):
   )
   do IO<Unit>:
     IO.print(MyResult.show(
-      LI,
+      &2,LI,
       LI.show,
       li
     ))
     
     IO.print(MyResult.show(
-      MPoint,
+      &2,MPoint,
       MPoint.show,
       MyResult.map(
-        LI,
+        &2,LI,
         MPoint
         li=>LI.find(li,
           #"SHOVEL"

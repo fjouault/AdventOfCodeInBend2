@@ -123,6 +123,7 @@ def Program.show(self: Program)->String:
         &2, Instr, Instr.show, instrs
       )
 
+# obsolete
 def Instr.parse.go(
   +rep: Re.Regex, +rem: Re.Regex
   xs: String.s

@@ -6,6 +6,7 @@ import ./DNat.bend as DNat
 import ./lib.bend as L
 import ./Point.bend as Point2
 import ./Maybe.bend as Maybe
+import ./MyResult.bend as MyResult
 
 def Point()->Data:
   Point.Point
@@ -15,6 +16,11 @@ def MPoint()->Data:
 
 def DNat()->Data:
   DNat.DNat
+
+def MyResult(
+  -a: Quant, -A: Kind(a)
+)->Kind(a):
+  MyResult.MyResult(a,A)
 
 type Grid is Data:
   Grid{
@@ -37,6 +43,13 @@ def from_string(s: String) -> Maybe<&2, Grid>:
       List.length(&2, Char, firstRow),
       List.length(&2, +List<Char>, cells)
     }
+
+def parse(+s: String)->MyResult(&2,Grid):
+  Maybe.ok_or(
+    &2,&2,String,Grid,
+    from_string(s),
+    "error parsing grid from: "++s
+  )
 
 def show(mgrid: Maybe<&2, Grid>) -> String:
   match mgrid:

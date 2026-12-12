@@ -4,6 +4,7 @@ import ./MyResult.bend as MyResult
 import Maybe.bend as Maybe
 import Re.bend as Re
 import String.bend as String
+import ./Nat.bend as Nat
 
 def MyResult(-a: Quant, -A: Kind(a))->Kind(a):
   MyResult.MyResult(a, A)

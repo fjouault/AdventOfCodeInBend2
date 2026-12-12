@@ -60,11 +60,14 @@ def or_else(
     case Done{value}:
       self
 
+def s(-a: Quant, -A: Kind(a))->Kind(a):
+  List<a,MyResult(a,A)>
+
 def s.show(
   ~a: Quant,
   ~A: Kind(a),
   ~A.show: A->String,
-  self: List<a,MyResult(a,A)>
+  self: s(a,A)
 )->String:
   List.show(
     a,
@@ -76,3 +79,40 @@ def s.show(
     )
     self
   )
+
+def s.map2.go(
+  ~A: Data,
+  ~B: Data,
+  ~f: A->MyResult(&2,B),
+  xs: +List<A>,
+  y: MyResult(&2,B),
+  acc: +List<B>,
+)->MyResult(&2,+List<B>):
+  match xs:
+    case []:
+      match y:
+        case Fail{error}:
+          y
+        case Done{value}:
+          Done{
+            List.reverse(&2,B,value<>acc)
+          }
+    case h <> t:
+      match y:
+        case Fail{error}:
+          # TODO: is it normal that y is accepted here?
+          y
+        case Done{value}:
+          s.map2.go(A,B,f,t,f(h),value<>acc)
+
+def s.map2(
+  ~A: Data,
+  ~B: Data,
+  ~f: A->MyResult(&2,B),
+  xs: +List<A>
+)->MyResult(&2,+List<B>):
+  match xs:
+    case []:
+      Done{[]}
+    case h <> t:
+      s.map2.go(A,B,f,t,f(h),[])

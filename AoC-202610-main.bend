@@ -14,8 +14,10 @@ import ./Set.bend as Set
 import ./lib.bend as L
 import ./debug.bend as Debug
 
-def MyResult()->Data->Data:
-  MyResult.MyResult
+def MyResult(
+  -a: Quant, -A: Kind(a)
+)->Kind(a):
+  MyResult.MyResult(a,A)
 
 def Grid()->Data:
   Grid.Grid
@@ -33,9 +35,9 @@ type Region is Data:
     shelters:Point.s
   }
 
-def Region.parse(s:String)->MyResult(Region):
+def Region.parse(s:String)->MyResult(&2,Region):
   +s = s
-  do MyResult<Region>:
+  do MyResult<&2,Region>:
     +grid: Grid <- Maybe.ok_or(
       &2,&2,String,Grid,
       Grid.from_string(s),
@@ -83,9 +85,9 @@ def World.show(self:World)->String:
 def World.parse.go?(
   +s:String,
   +splitter:Re.Regex,
-  m:MyResult(Re.Match),
+  m:MyResult(&2,Re.Match),
   acc:String.s
-)->MyResult(String.s):
+)->MyResult(&2,String.s):
   match m:
     case Fail{error}:
       Done{List.reverse(&2,String,s<>acc)}
@@ -110,15 +112,15 @@ def World.parse.go?(
 def List_map3.go(
   ~A: Data,
   ~B: Data,
-  ~f: A->MyResult(B),
+  ~f: A->MyResult(&2,B),
   xs: +List<A>,
   acc: +List<B>
-)->MyResult(+List<B>):
+)->MyResult(&2,+List<B>):
   match xs:
     case []:
       Done{acc}
     case h <> t:
-      do MyResult<+List<B>>:
+      do MyResult<&2,+List<B>>:
         h: B <- f(h)
         List_map3.go(
           A,B,f,t,h<>acc
@@ -127,15 +129,15 @@ def List_map3.go(
 def List_map3(
   ~A: Data,
   ~B: Data,
-  ~f: A->MyResult(B),
+  ~f: A->MyResult(&2,B),
   xs: +List<A>,
-)->MyResult(+List<B>):
+)->MyResult(&2,+List<B>):
   List_map3.go(
     A,B,f,xs,[]
   )
 
-def World.parse(+s:String)->MyResult(World):
-  do MyResult<World>:
+def World.parse(+s:String)->MyResult(&2,World):
+  do MyResult<&2,World>:
     +splitter: Re.Regex <- Re.compile("\n\n")
     xs: String.s <- World.parse.go(
       s,splitter,Re.find(splitter,s),[]
@@ -394,13 +396,13 @@ def main()->IO(Unit):
   +world = World.parse(D.test1)
   do IO<Unit>:
     IO.print(MyResult.show(
-      World,World.show,world
+      &2,World,World.show,world
     ))
 
     # List.sort in Set.show overflows the stack
     IO.print(MyResult.show(
-      Set,Set.show,
+      &2,Set,Set.show,
       MyResult.map(
-        World,Set,exec1,world
+        &2,World,Set,exec1,world
       )
     ))
