@@ -265,9 +265,7 @@ def Explo.new() -> Explo:
   Explo{Set.new, Set.new, False{}, 0n}
 
 def explore(
-  ~S: Data,
-  ~A:Data,
-  ~R: Data,
+  ~S: Data, ~A:Data, ~R: Data,
   ~str:STR<S,String,A>,
   ~accept:S->String->Bool,
   ~guide:Guide<String,R>,
@@ -278,6 +276,29 @@ def explore(
     S,A,R,str,accept,guide,s,fuel,1n,
     STR.initial(S,String,A,str,s),
     Explo.new
+  )
+
+def shortest_accept(
+  ~S: Data, ~A: Data, ~str: STR<S,String,A>,
+  ~accept: S->String->Bool,
+  s: S, fuel: Nat
+)->Maybe<&2,Nat>:
+  +explo = explore(
+    S,A,Unit,str,accept,
+    Guide{
+      _=>False{},
+      Explo.accepted
+    },s,fuel
+  )
+  Bool.pick(
+    Maybe<&2,Nat>,
+    Explo.accepted(explo),
+    Some{
+      Explo.accepted_depth(
+        explo
+      )
+    },
+    None{}
   )
 
 def stringify_actions(
@@ -301,4 +322,35 @@ def stringify_execute(
     base(
       s, C.from_string(c), a
     )
+  )
+
+def replay.go(
+  ~S: Data, ~A: Data, ~str: STR<S,String,A>,
+  #~accept: String->Bool,
+  actions: +List<A>, config: String, +s: S
+)->String:
+  match actions:
+    case []:
+      config
+    case h <> t:
+      newConfig = STR.exec(
+        S,String,A,str,
+        s,config, h
+      )
+      replay.go(
+        S,A,str,
+        #accept,
+        t,newConfig,s
+      )
+
+def replay(
+  ~S: Data, ~A: Data, ~str: STR<S,String,A>,
+  #~accept: String->Bool,
+  +config: String, actions: +List<A>, +s: S
+)->String:
+  replay.go(
+    S,A,str,
+    #accept,
+    actions,
+    config,s
   )
