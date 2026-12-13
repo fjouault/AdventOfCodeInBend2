@@ -38,3 +38,17 @@ def debug(
   +x: A
 ) -> A:
   trace(A, msg ++ ": " ++ show(x), x)
+
+def cdebug(
+  -A: Data,
+  cond: Bool,
+  msg: A->String,
+  show: A -> String,
+  +x: A
+) -> A:
+  L.If(
+    A,
+    cond,
+    _=>trace(A, msg(x) ++ ": " ++ show(x), x),
+    _=>x
+  )

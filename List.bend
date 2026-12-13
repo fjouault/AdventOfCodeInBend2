@@ -42,6 +42,29 @@ def map2(~A: Data, ~B: Data, ~f: A -> B, xs: +List<A>) -> +List<B>:
     map2.go(~A, ~B, ~f, xs, [])
   )
 
+def imap2.go(
+  ~A: Data, ~B: Data, ~f: Nat->A -> B,
+  xs: +List<A>, acc: +List<B>, +i: Nat
+) -> +List<B>:
+  match xs:
+    case Nil{}:
+      acc
+    case Con{h, t}:
+      imap2.go(
+        ~A, ~B, ~f, t,
+        f(i,h) <> acc, 1n+i
+      )
+
+def imap2(
+  ~A: Data, ~B: Data, ~f: Nat->A -> B,
+  xs: +List<A>
+) -> +List<B>:
+  List.reverse(
+    &2,
+    B,
+    imap2.go(~A, ~B, ~f, xs, [], 0n)
+  )
+
 def map22.go(
   ~A: Data, ~B: Data, ~C: Data,
   ~f: C -> A -> B, +c: C, xs: +List<A>,

@@ -407,6 +407,10 @@ def actions2.go(
               )
           )
 
+# filter actions to make sure we start moving
+# a robot only after all its predecessors
+# have reached a shelter
+# this basically optimizes by breaking symmetries
 def actions2(
   +region: Region,
   +config: Config
@@ -499,13 +503,204 @@ def exec1.go(
 
 def exec1(world: World)->Nat:
   match world:
-    case World{Nil{}}:
-      0n
-    case World{region<>t}:
+    case World{regions}:
       List.product(
-        exec1.go(region<>t, []),
+        exec1.go(regions, []),
         1n
       )
+
+# broadcast actions
+def BAction()->Data:
+  Actions
+
+def BActions()->Data:
+  +List<Actions>
+
+def Action.show_dir(self: Action)->String:
+  match self:
+    case Up{id}:
+      "Up"
+    case Left{id}:
+      "Left"
+    case Right{id}:
+      "Right"
+    case Down{id}:
+      "Down"
+
+def bactions(
+  region: Region, config: Config
+)->BActions:
+  match config:
+    case Config{+robots}:
+      +actions = Set.from_list(
+        List.map2(
+          Action,String,Action.show_dir,
+          actions(region, config)
+        )
+      )
+      List.concat(
+        &2,BAction,
+        [
+          Bool.pick(
+            BActions,
+            Set.has2(actions,"Up"),
+            [List.imap2(
+              Point,Action,i=>_=>Up{i},
+              robots
+            )],
+            []
+          ),
+          Bool.pick(
+            BActions,
+            Set.has2(actions,"Left"),
+            [List.imap2(
+              Point,Action,i=>_=>Left{i},
+              robots
+            )],
+            []
+          ),
+          Bool.pick(
+            BActions,
+            Set.has2(actions,"Right"),
+            [List.imap2(
+              Point,Action,i=>_=>Right{i},
+              robots
+            )],
+            []
+          ),
+          Bool.pick(
+            BActions,
+            Set.has2(actions,"Down"),
+            [List.imap2(
+              Point,Action,i=>_=>Down{i},
+              robots
+            )],
+            []
+          )
+        ]
+      )
+
+def Action.show(self: Action)->String:
+  match self:
+    case Up{id}:
+      "Up{"++Nat.show(id)++"}"
+    case Left{id}:
+      "Left{"++Nat.show(id)++"}"
+    case Right{id}:
+      "Right{"++Nat.show(id)++"}"
+    case Down{id}:
+      "Down{"++Nat.show(id)++"}"
+
+def bexecute.go(
+  bactions: Actions, +region: Region,
+  +config: Config, +actions: Set
+)->Config:
+  match bactions:
+    case []:
+      config
+    case +h <> t:
+      bexecute.go(
+        t,region,
+        L.If(
+          Config,
+          Set.has2(actions, Action.show(h)),
+          _=>Config.execute(region,config,h),
+          _=>config
+        ),actions
+      )
+
+def bexecute(
+  region: Region, config: Config,
+  baction: BAction
+)->Config:
+  +region = region
+  +config = config
+  +actions = Set.from_list(
+    List.map2(
+      Action,String,Action.show,
+      actions(region, config)
+    )
+  )
+  bexecute.go(
+    baction, region, config, actions
+  )
+
+def exec2.go(
+  regions: +List<Region>,
+  acc: Nat.s
+)->Nat.s:
+  match regions:
+    case Nil{}:
+      acc
+    case region<>t:
+      exec2.go(
+        t,
+        Explorer.Explo.accepted_depth(
+          Explorer.explore(
+            Region,
+            BAction,
+            Unit,
+            Explorer.STR{
+              initial_string,
+              Explorer.stringify_actions(
+                Region,Config,BAction,
+                Config.parse,
+                bactions
+              ),
+              Explorer.stringify_execute(
+                Region,Config,BAction,
+                Config.show, Config.parse,
+                bexecute
+              )
+            },
+            accept_string,
+            Explorer.Guide{
+              _=>True{},
+              explo=>
+                +explo = explo
+                L.If(
+                  Bool,
+                  Explorer.Explo.accepted(explo),
+                  _=>
+                    Debug.trace(
+                      Bool,""++Nat.show(
+                        Explorer.Explo.accepted_depth(explo)
+                      ),
+                      True{}
+                    ),
+                  _=>False{}
+                )
+            },
+            Debug.debug(
+              Region,"",Region.show,
+              region
+            ),
+            4290000000n
+          )
+        )<>acc
+      )
+
+def exec2(world: World)->Nat:
+  match world:
+    case World{regions}:
+      List.product(
+        exec2.go(regions, []),
+        1n
+      )
+
+def Region.swap(self: Region)->Region:
+  match self:
+    case Region{grid, robots, shelters}:
+      Region{grid, shelters, robots}
+
+# does not change the result for exec1
+# but changes it for exec2
+def World.swap(self: World)->World: 
+  match self:
+    case World{regions}:
+      World{List.map2(
+        Region,Region,Region.swap,regions
+      )}
 
 def main()->IO(Unit):
   +data1 =
@@ -524,7 +719,10 @@ def main()->IO(Unit):
       #x=>List.tcshow(&2,String,x=>x,Set.to_list(x)),
       Nat.show,#x=>(Set.size(x)),
       MyResult.map(
-        &2,World,Nat,exec1,data1
+        &2,World,Nat,x=>exec2(
+          x
+        ),
+        test1
       )
     ))
 

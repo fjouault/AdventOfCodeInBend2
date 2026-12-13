@@ -528,20 +528,27 @@ def Grid_count(~f:Char->Bool,self:Grid)->Nat:
 
 def exec2(+grid:Grid)->Set:
   +n = Grid_count(Char.is_eq('.'),grid)
-  Explorer.explore(
-    Grid,
-    Char,
-    Explorer.STR{
-      grid=>[Grid.show2(Some{grid})],
-      _=>actions,
-      _=>exec
-    },
-    _=>accept,
-    grid,
-    Debug.trace(
-      Nat,"nb to fill: "++Nat.show(n),
-      n
-    ),
+  Explorer.Explo.visited(
+    Explorer.explore(
+      Grid,
+      Char,
+      Unit,
+      Explorer.STR{
+        grid=>[Grid.show2(Some{grid})],
+        _=>actions,
+        _=>exec
+      },
+      _=>accept,
+      Explorer.Guide{
+        _=>False{},
+        _=>False{}
+      },
+      grid,
+      Debug.trace(
+        Nat,"nb to fill: "++Nat.show(n),
+        n
+      ),
+    )
   )
 
 def drop(-A:Type,x:A)->String:

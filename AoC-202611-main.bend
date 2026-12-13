@@ -490,9 +490,10 @@ def Program.reverse.go(
     case +h <> +t:
       Program.reverse.go(
         t,
-        Debug.debug(
+        Debug.cdebug(
           DNat.s,
-          Nat.show(List.length(&2,Instr,instrs))
+          False{},
+          ret=>Nat.show(List.length(&2,Instr,instrs))
           ++": "++Instr.show(h)++": "++
           Nat.show(List.tclength(&2,DNat,acc)),
           x=>Set.show(Set.from_list(List.map2(

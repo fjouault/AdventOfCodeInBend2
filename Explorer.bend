@@ -279,3 +279,26 @@ def explore(
     STR.initial(S,String,A,str,s),
     Explo.new
   )
+
+def stringify_actions(
+  S: Data, C: Data, A: Data,
+  C.from_string: String->C,
+  base: S->C->+List<A>,
+  s: S, c: String
+)->+List<A>:
+  base(
+    s, C.from_string(c)
+  )
+
+def stringify_execute(
+  S: Data, C: Data, A: Data,
+  C.to_string: C->String,
+  C.from_string: String->C,
+  base: S->C->A->C,
+  s: S, c: String, a: A
+)->String:
+  C.to_string(
+    base(
+      s, C.from_string(c), a
+    )
+  )
