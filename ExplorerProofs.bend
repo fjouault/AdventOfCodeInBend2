@@ -742,7 +742,7 @@ def eg(
   st: St(S, A, str, s, explo, C, h, acts, d, c, q)
 ) -> St(S, A, str, s,
     Explorer.explore.go(S, A, Unit, str, accept,
-      Explorer.Guide{_ => False{}, Explorer.Explo.accepted}, s, acts, h, explo, d),
+      Explorer.Guide{_ => False{}, Explorer.Explo.accepted, _=>r=>_=>_=>r}, s, acts, h, explo, d),
     C, h, [], d, c, q):
   match acts:
     case []:
@@ -761,7 +761,7 @@ def eg(
                       L.If(Explorer.Explo, bb,
                         _ => Explorer.Explo{F, V, bb, d},
                         _ => Explorer.explore.go(S, A, Unit, str, accept,
-                          Explorer.Guide{_ => False{}, Explorer.Explo.accepted}, s, t, h,
+                          Explorer.Guide{_ => False{}, Explorer.Explo.accepted, _=>r=>_=>_=>r}, s, t, h,
                           Explorer.Explo.add(Explorer.Explo{F, V, bb, d}, Explorer.STR.exec(S,String,A,str,s,h,b)), d)),
                       C, h, [], d, c, q),
                     accept(s, Explorer.STR.exec(S,String,A,str,s,h,b)),
@@ -769,7 +769,7 @@ def eg(
                     +ea => bcase(
                       vb => St(S, A, str, s,
                         Explorer.explore.go(S, A, Unit, str, accept,
-                          Explorer.Guide{_ => False{}, Explorer.Explo.accepted}, s, t, h,
+                          Explorer.Guide{_ => False{}, Explorer.Explo.accepted, _=>r=>_=>_=>r}, s, t, h,
                           L.If(Explorer.Explo, vb,
                             _ => Explorer.Explo{F, V, False{}, d},
                             _ => Explorer.Explo{
@@ -850,7 +850,7 @@ def ex2(
   +ae: {True{} == accept(s, Explorer.replay.go(S, A, str, q, c, s)) : Bool},
   st: St(S, A, str, s, explo, configs, h0, [], d, c, q)
 ) -> Res(Explorer.explore2(S, A, Unit, str, accept,
-      Explorer.Guide{_ => False{}, Explorer.Explo.accepted}, s, fuel, d, configs, explo),
+      Explorer.Guide{_ => False{}, Explorer.Explo.accepted, explo=>r=>depth=>config=>r}, s, fuel, d, configs, explo),
     endpos(A, q, 0n)):
   match fuel:
     case 0n:
@@ -865,7 +865,7 @@ def ex2(
                 bb => Res(L.If(Explorer.Explo, bb,
                   _ => Explorer.Explo{F, V, acc, dd},
                   _ => Explorer.explore2(S, A, Unit, str, accept,
-                    Explorer.Guide{_ => False{}, Explorer.Explo.accepted}, s, fp, 1n+d,
+                    Explorer.Guide{_ => False{}, Explorer.Explo.accepted, _=>r=>_=>_=>r}, s, fp, 1n+d,
                     Set.to_list(F), Explorer.Explo{Set.new, V, acc, dd})),
                   endpos(A, q, 0n)),
                 Bool.or(Set.is_empty(F), acc),
@@ -885,7 +885,7 @@ def ex2(
                       ex2(~setHasAdd, ~setAddSound, ~setAddMono, ~setToList, ~S, ~A, ~str, ~accept,
                         s, 1n+fp, d, tt,
                         Explorer.explore.go(S, A, Unit, str, accept,
-                          Explorer.Guide{_ => False{}, Explorer.Explo.accepted}, s,
+                          Explorer.Guide{_ => False{}, Explorer.Explo.accepted, _=>r=>_=>_=>r}, s,
                           Explorer.STR.actions(S,String,A,str,s,hh), hh,
                           Explorer.Explo{F, V, False{}, dd}, d),
                         hh, q, c, ae,
@@ -973,7 +973,7 @@ def ExplorerLaws.shortestPath(
         List.length(&2, A, a0 <> r), rt,
         len_le(A, a0 <> r, rt, fin(
           Explorer.explore2(S, A, Unit, str, accept,
-            Explorer.Guide{_ => False{}, Explorer.Explo.accepted}, s2, fu, 1n,
+            Explorer.Guide{_ => False{}, Explorer.Explo.accepted, _=>r=>_=>_=>r}, s2, fu, 1n,
             Explorer.STR.initial(S,String,A,str,s2), Explorer.Explo.new),
           rt, endpos(A, a0 <> r, 0n),
           ex2(~setHasAdd, ~setAddSound, ~setAddMono, ~setToList, ~S, ~A, ~str, ~accept,

@@ -13,6 +13,7 @@ import ./Nat.bend as Nat
 import ./Set.bend as Set
 import ./lib.bend as L
 import ./debug.bend as Debug
+import ./GenericGrid.bend as GenericGrid
 
 def MyResult(
   -a: Quant, -A: Kind(a)
@@ -28,12 +29,29 @@ def Point()->Data:
 def DNat()->Data:
     DNat.DNat
 
+def GenericGrid(-A: Data)->Data:
+  GenericGrid.Grid<A>
+
 type Region is Data:
   Region{
     grid:Grid,
     robots:Point.s,
     shelters:Point.s
   }
+
+def Region.width(self: Region)->Nat:
+  match self:
+    case Region{grid, robots, shelters}:
+      match grid:
+        case Grid.Grid{cells, width, height}:
+          width
+
+def Region.height(self: Region)->Nat:
+  match self:
+    case Region{grid, robots, shelters}:
+      match grid:
+        case Grid.Grid{cells, width, height}:
+          height
 
 def Region.parse(s:String)->MyResult(&2,Region):
   +s = s
@@ -491,7 +509,9 @@ def exec1.go(
                     ),
                   _=>False{}
                 )
+              explo=>r=>depth=>config=>r
             },
+            Unit{},
             Debug.debug(
               Region,"",Region.show,
               region
@@ -669,8 +689,10 @@ def exec2.go(
                       True{}
                     ),
                   _=>False{}
-                )
+                ),
+              explo=>r=>depth=>config=>r
             },
+            Unit{},
             Debug.debug(
               Region,"",Region.show,
               region
@@ -701,6 +723,38 @@ def World.swap(self: World)->World:
       World{List.map2(
         Region,Region,Region.swap,regions
       )}
+
+def Region.to_dists(
+  region: Region
+)->GenericGrid(Nat):
+  Explorer.explore(
+    Region, Action, GenericGrid(Nat),
+    Explorer.STR{
+      initial_string,
+      actions_string,
+      execute_string
+    },
+    _=>_=>False{},
+    Explorer.Guide{
+      _=>False{},
+      _=>False{},
+      explo=>r=>depth=>config=>r
+    }
+    GenericGrid.replicate(
+      Nat,
+      Region.width(region),
+      Region.height(region),
+      0n
+    ),
+    region, 1000000n
+  )
+
+def World.to_dists(
+  world: World
+)->GenericGrid(Nat):
+  match world:
+    case World{region <> _}:
+      Region.to_dists(region)
 
 def main()->IO(Unit):
   +data1 =

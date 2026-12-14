@@ -116,3 +116,47 @@ def s.map2(
       Done{[]}
     case h <> t:
       s.map2.go(A,B,f,t,f(h),[])
+
+def s.map_with.go(
+  ~E: Data,
+  ~A: E->Data,
+  ~B: E->Data,
+  ~f: @e:E->A(e)->MyResult(&2,B(e)),
+  +e: E,
+  xs: +List<A(e)>,
+  y: MyResult(&2,B(e)),
+  acc: +List<B(e)>,
+)->MyResult(&2,+List<B(e)>):
+  match xs:
+    case []:
+      match y:
+        case Fail{error}:
+          y
+        case Done{value}:
+          Done{
+            List.reverse(&2,B(e),value<>acc)
+          }
+    case h <> t:
+      match y:
+        case Fail{error}:
+          # TODO: is it normal that y is accepted here?
+          y
+        case Done{value}:
+          s.map_with.go(
+            E,A,B,f,e,t,f(e,h),value<>acc
+          )
+
+def s.map_with(
+  ~E: Data,
+  ~A: E->Data,
+  ~B: E->Data,
+  ~f: @e:E->A(e)->MyResult(&2,B(e)),
+  +e: E,
+  xs: +List<A(e)>
+)->MyResult(&2,+List<B(e)>):
+  match xs:
+    case []:
+      Done{[]}
+    case h <> t:
+      s.map_with.go(
+        E,A,B,f,e,t,f(e,h),[])

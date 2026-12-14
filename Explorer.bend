@@ -31,7 +31,8 @@ type Guide<-C: Data, -R: Data> is Type:
     should_stop:
       Explo->
       #Status<R>->
-      Bool
+      Bool,
+    update: Explo->R->@depth:Nat->@config:C->R
   }
 
 def Guide.should_stop(
@@ -40,7 +41,7 @@ def Guide.should_stop(
   self: Guide<C, R>
 )->Explo->Bool:
   match self:
-    case Guide{onAccept, should_stop}:
+    case Guide{onAccept, should_stop, update}:
       should_stop
 
 type Status<-R: Data> is Data:
@@ -269,6 +270,7 @@ def explore(
   ~str:STR<S,String,A>,
   ~accept:S->String->Bool,
   ~guide:Guide<String,R>,
+  rinit: R,
   +s: S,
   fuel: Nat,
 ) -> Explo:
@@ -287,8 +289,11 @@ def shortest_accept(
     S,A,Unit,str,accept,
     Guide{
       _=>False{},
-      Explo.accepted
-    },s,fuel
+      Explo.accepted,
+      explo=>r=>_=>_=>r
+    },
+    Unit{},
+    s,fuel
   )
   Bool.pick(
     Maybe<&2,Nat>,

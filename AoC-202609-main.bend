@@ -541,8 +541,10 @@ def exec2(+grid:Grid)->Set:
       _=>accept,
       Explorer.Guide{
         _=>False{},
-        _=>False{}
+        _=>False{},
+        _=>_=>_=>_=>Unit{}
       },
+      Unit{},
       grid,
       Debug.trace(
         Nat,"nb to fill: "++Nat.show(n),

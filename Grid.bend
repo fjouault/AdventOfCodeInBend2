@@ -1,6 +1,6 @@
 import Base
-import List.bend as List
-import String.bend as String
+import ./List.bend as List
+import ./String.bend as String
 import ./Point.bend as Point
 import ./DNat.bend as DNat
 import ./lib.bend as L
