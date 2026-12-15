@@ -1,3 +1,5 @@
+# https://adventofcode.com/2026/day/9
+
 import Base
 import Grid.bend as Grid
 import AoC-202609-data.bend as D

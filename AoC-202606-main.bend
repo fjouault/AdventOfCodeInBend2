@@ -1,3 +1,5 @@
+# https://adventofcode.com/2026/day/6
+
 import Base
 import ./AoC-202606-data.bend as D
 import ./Pair2.bend as Pair2

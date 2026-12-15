@@ -1,3 +1,5 @@
+# https://adventofcode.com/2026/day/8
+
 import Base
 import AoC-202608-data.bend as D
 import ./MyResult.bend as MyResult

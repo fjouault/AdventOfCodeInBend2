@@ -1,3 +1,5 @@
+# https://adventofcode.com/2026/day/10
+
 import Base
 import ./AoC-202610-data.bend as D
 import ./Re.bend as Re

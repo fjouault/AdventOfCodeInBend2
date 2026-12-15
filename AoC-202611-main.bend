@@ -1,3 +1,5 @@
+# https://adventofcode.com/2026/day/11
+
 import Base
 import ./AoC-202611-data.bend as D
 import ./DNat.bend as DNat
@@ -10,6 +12,9 @@ import ./Nat.bend as Nat
 import ./debug.bend as Debug
 import ./Explorer.bend as Explorer
 import ./Set.bend as Set
+
+def debug()->Bool:
+  True{}
 
 def DNat()->Data:
   DNat.DNat
@@ -144,60 +149,6 @@ def Instr.parse.go(
         )
       )<>Instr.parse.go(rep,rem,t)
 
-type Syntax<-A: Data> is Type:
-  Syntax{
-    regex: Re.Regex,
-    conv: String->Re.Match->MyResult(&2,A)
-  }
-
-def parse_line(
-  -A: Data,
-  syntaxes: List<&1,Syntax<A>>,
-  +s: String,
-  errors: +List<String>
-)->MyResult(&2,A):
-  match syntaxes:
-    case []:
-      Fail{String.tcjoin(errors," AND ")}
-    case Syntax{regex,conv} <> t:
-      MyResult.or_else(
-        &2,A,
-        MyResult.bind(
-          &2,Re.Match,A,
-          Re.find(regex,s)
-          conv(s),
-        ),
-        err=>parse_line(A,t,s,err<>errors)
-      )
-
-def parse_lines.go(
-  ~A: Data,
-  ~syntaxes: List<&1,Syntax<A>>,
-  xs: +List<String>,
-  acc: +List<A>
-)->MyResult(&2,+List<A>):
-  match xs:
-    case []:
-      Done{List.reverse(&2 A, acc)}
-    case h <> t:
-      do MyResult<&2,+List<A>>:
-        h: A <- parse_line(
-          A, syntaxes, h, []
-        )
-        parse_lines.go(
-          A, syntaxes, t,
-          h <> acc
-        )
-
-def parse_lines(
-  ~A: Data,
-  ~syntaxes: List<&1,Syntax<A>>,
-  s: String
-)->MyResult(&2,+List<A>):
-  parse_lines.go(
-    A, syntaxes, String.tcsplit(s, '\n'), []
-  )
-
 def Instr.parse(+s: String)->MyResult(&2,Instr):
   do MyResult<&2,Instr>:
     +cond: String = "(?: if acc (<|>) (-?[0-9]+))?"
@@ -210,11 +161,11 @@ def Instr.parse(+s: String)->MyResult(&2,Instr):
     L.If(
       MyResult(&2,Instr),
       True{}
-      _=>parse_line(
+      _=>Re.parse_line(
         Instr,
         [
-          Syntax{rep,s=>m=>Fail{"ok"}},
-          Syntax{rem,s=>m=>Fail{"ok"}}
+          Re.Syntax{rep,s=>m=>Fail{"ok"}},
+          Re.Syntax{rem,s=>m=>Fail{"ok"}}
         ], s, []
       ),
       _=>Fail{String.tcjoin(
@@ -267,8 +218,8 @@ def cons(
         case h <> t:
           cons(A,p,t,f(h))
 
-def msyntaxes()->MyResult(&1,List<&1,Syntax<Instr>>):
-  do MyResult<&1,List<&1,Syntax<Instr>>>:
+def msyntaxes()->MyResult(&1,List<&1,Re.Syntax<Instr>>):
+  do MyResult<&1,List<&1,Re.Syntax<Instr>>>:
     +cond: String = "(?: if acc (<|>) (-?[0-9]+))?"
     +rep: Re.Regex <- conv(
       Re.Regex, Re.compile(
@@ -281,33 +232,21 @@ def msyntaxes()->MyResult(&1,List<&1,Syntax<Instr>>):
       )
     )
     Done{[
-      Syntax{
+      Re.Syntax{
         rep,
         #s=>m=>Fail{Re.Match.show(m)}
         Instr.AccPlus.from_match
       },
-      Syntax{
+      Re.Syntax{
         rem,
         #s=>m=>Fail{Re.Match.show(m)}
         Instr.MinusAcc.from_match
       }
     ]}
 
-def MyResult_default(
-  -a: Quant,
-  -A: Kind(a),
-  m: MyResult(a,A),
-  d: A
-)->A:
-  match m:
-    case Fail{error}:
-      d
-    case Done{value}:
-      value
-
-def syntaxes()->List<&1,Syntax<Instr>>:
-  MyResult_default(
-    &1,List<&1,Syntax<Instr>>,
+def syntaxes()->List<&1,Re.Syntax<Instr>>:
+  MyResult.default(
+    &1,List<&1,Re.Syntax<Instr>>,
     msyntaxes, []
   )
 
@@ -317,7 +256,7 @@ def Program.parse(
   MyResult.map(
     &2,+List<Instr>,Program,
     xs=>Program{xs},
-    parse_lines(
+    Re.parse_lines(
       Instr, syntaxes, s
     )
   )
@@ -492,7 +431,7 @@ def Program.reverse.go(
         t,
         Debug.cdebug(
           DNat.s,
-          False{},
+          debug,
           ret=>Nat.show(List.length(&2,Instr,instrs))
           ++": "++Instr.show(h)++": "++
           Nat.show(List.tclength(&2,DNat,acc)),
@@ -502,7 +441,7 @@ def Program.reverse.go(
 
           List_unique(
             DNat, DNat.show,
-            x=>MyResult_default(
+            x=>MyResult.default(
               &2,DNat,
               DNat.parse(x),DNat.zero
             ),

@@ -1,3 +1,5 @@
+# https://adventofcode.com/2026/day/5
+
 import Base
 import ./AoC-202605-data.bend as D
 import ./debug.bend as Debug
@@ -5,10 +7,15 @@ import ./String.bend as String
 import ./lib.bend as L
 import ./List.bend as List
 import ./Char.bend as Char
-import Nat.bend as Nat
+import ./Nat.bend as Nat
+import ./Re.bend as Re
+import ./MyResult.bend as MyResult
 
 type Explo is Data:
   Explo{frontier: Set(), visited: Set()}
+
+def MyResult(-a: Quant, -A: Kind(a))->Kind(a):
+  MyResult.MyResult(a, A)
 
 type Button is Data:
   Digit{value: Nat}
@@ -19,7 +26,9 @@ type Button is Data:
   Oct{}
   Invalid{s: String}
 
-def Button.from_string.digit(+s: String, +c: Char, f: Nat -> Button) -> Button:
+def Button.from_string.digit(
+  +s: String, +c: Char, f: Nat -> Button
+) -> Button:
   L.If(
     Button,
     (c >= '0' : Char),
@@ -43,38 +52,129 @@ def Button.from_string.digit(+s: String, +c: Char, f: Nat -> Button) -> Button:
     _ => Invalid{s}
   )
 
+def Button.from_string.Replace(
+  s: String, m: Re.Match
+)->MyResult(&2, Button):
+  match m:
+    case [_, Some{from}, Some{to}]:
+      +s = s
+      do MyResult<&2, Button>:
+        from: Nat <- Nat.parser(
+          Re.Span.get(from, s)
+        )
+        to: Nat <- Nat.parser(
+          Re.Span.get(to, s)
+        )
+        Done{Replace{from, to}}
+    case _:
+      Fail{
+        "error converting replace button from: "++
+        Re.Match.show(m)
+      }
+
+def Button.from_string.Times(
+  s: String, m: Re.Match
+)->MyResult(&2, Button):
+  match m:
+    case [_, Some{value}]:
+      do MyResult<&2, Button>:
+        value: Nat <- Nat.parser(
+          Re.Span.get(value, s)
+        )
+        Done{Times{value}}
+    case _:
+      Fail{
+        "error converting times button from: "++
+        Re.Match.show(m)
+      }
+
+def Button.from_string.DividesBy(
+  s: String, m: Re.Match
+)->MyResult(&2, Button):
+  match m:
+    case [_, Some{value}]:
+      do MyResult<&2, Button>:
+        value: Nat <- Nat.parser(
+          Re.Span.get(value, s)
+        )
+        Done{DividesBy{value}}
+    case _:
+      Fail{
+        "error converting divides by button from: "++
+        Re.Match.show(m)
+      }
+
+def Button.from_string.Digit(
+  s: String, m: Re.Match
+)->MyResult(&2, Button):
+  match m:
+    case [_, Some{value}]:
+      do MyResult<&2, Button>:
+        value: Nat <- Nat.parser(
+          Re.Span.get(value, s)
+        )
+        Done{Digit{value}}
+    case _:
+      Fail{
+        "error converting digit button from: "++
+        Re.Match.show(m)
+      }
+
 def Button.from_string(s: String) -> Button:
-  match s:
-    case +s:
-      match s:
-        case SNil{}:
-          Invalid{s}
-        case SCon{'[', cs}:
-          match cs:
-            case "oct]":
-              Oct{}
-            case "bksp]":
-              Bksp{}
-            case SCon{c1, SCon{'-', SCon{'>', SCon{c2, "]"}}}}:
-              Button.from_string.digit(
-                s,
-                c1,
-                from => Button.from_string.digit(
-                  s,
-                  c2,
-                  to => Replace{from, to}
-                )
-              )
-            case SCon{'*', SCon{c, "]"}}:
-              Button.from_string.digit(s, c, n => Times{n})
-            case SCon{'/', SCon{c, "]"}}:
-              Button.from_string.digit(s, c, n => DividesBy{n})
-            case SCon{c, "]"}:
-              Button.from_string.digit(s, c, n => Digit{n})
-            case _:
-              Invalid{s}
-        case _:
-          Invalid{s}
+  MyResult.default(
+    &2, Button,
+    do MyResult<&2, Button>:
+      re_oct: Re.Regex <- Re.compile("\\[oct\\]")
+      re_bksp: Re.Regex <- Re.compile("\\[bksp\\]")
+      re_replace: Re.Regex <- Re.compile("\\[([0-9])->([0-9])\\]")
+      re_times: Re.Regex <- Re.compile("\\[\\*([0-9])\\]")
+      re_div: Re.Regex <- Re.compile("\\[/([0-9])\\]")
+      re_digit: Re.Regex <- Re.compile("\\[([0-9])\\]")
+      Re.parse_line(
+        Button, [
+          Re.Syntax{re_oct, s=>m=>Done{Oct{}}},
+          Re.Syntax{re_bksp, s=>m=>Done{Bksp{}}},
+          Re.Syntax{re_replace, Button.from_string.Replace},
+          Re.Syntax{re_times, Button.from_string.Times},
+          Re.Syntax{re_div, Button.from_string.DividesBy},
+          Re.Syntax{re_digit, Button.from_string.Digit},
+        ], s, []
+      ),
+    Invalid{""}
+  )
+
+# def Button.from_string(s: String) -> Button:
+#   match s:
+#     case +s:
+#       match s:
+#         case SNil{}:
+#           Invalid{s}
+#         case SCon{'[', cs}:
+#           match cs:
+#             case "oct]":
+#               Oct{}
+#             case "bksp]":
+#               Bksp{}
+#             case SCon{c1, SCon{'-', SCon{'>', SCon{c2, "]"}}}}:
+#               Button.from_string.digit(
+#                 s,
+#                 c1,
+#                 from => Button.from_string.digit(
+#                   s,
+#                   c2,
+#                   to => Replace{from, to}
+#                 )
+#               )
+#             case SCon{'*', SCon{c, "]"}}:
+#               Button.from_string.digit(s, c, n => Times{n})
+#             case SCon{'/', SCon{c, "]"}}:
+#               Button.from_string.digit(s, c, n => DividesBy{n})
+#             case SCon{c, "]"}:
+#               Button.from_string.digit(s, c, n => Digit{n})
+#             case _:
+#               Invalid{s}
+#         case _:
+#           Invalid{s}
 
 def Button.show(b: Button) -> String:
   match b:

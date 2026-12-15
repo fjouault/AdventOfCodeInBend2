@@ -207,3 +207,57 @@ def compile(+s: String)->MyResult(&2,Regex):
       "failed to parse regex: "++s
     )
   )
+
+type Syntax<-A: Data> is Type:
+  Syntax{
+    regex: Regex,
+    conv: String->Match->MyResult(&2,A)
+  }
+
+def parse_line(
+  -A: Data,
+  syntaxes: List<&1,Syntax<A>>,
+  +s: String,
+  errors: +List<String>
+)->MyResult(&2,A):
+  match syntaxes:
+    case []:
+      Fail{String.tcjoin(errors," AND ")}
+    case Syntax{regex,conv} <> t:
+      MyResult.or_else(
+        &2,A,
+        MyResult.bind(
+          &2,Match,A,
+          find(regex,s)
+          conv(s),
+        ),
+        err=>parse_line(A,t,s,err<>errors)
+      )
+
+def parse_lines.go(
+  ~A: Data,
+  ~syntaxes: List<&1,Syntax<A>>,
+  xs: +List<String>,
+  acc: +List<A>
+)->MyResult(&2,+List<A>):
+  match xs:
+    case []:
+      Done{List.reverse(&2 A, acc)}
+    case h <> t:
+      do MyResult<&2,+List<A>>:
+        h: A <- parse_line(
+          A, syntaxes, h, []
+        )
+        parse_lines.go(
+          A, syntaxes, t,
+          h <> acc
+        )
+
+def parse_lines(
+  ~A: Data,
+  ~syntaxes: List<&1,Syntax<A>>,
+  s: String
+)->MyResult(&2,+List<A>):
+  parse_lines.go(
+    A, syntaxes, String.tcsplit(s, '\n'), []
+  )

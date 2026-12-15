@@ -160,3 +160,15 @@ def s.map_with(
     case h <> t:
       s.map_with.go(
         E,A,B,f,e,t,f(e,h),[])
+
+def default(
+  -a: Quant,
+  -A: Kind(a),
+  m: MyResult(a,A),
+  d: A
+)->A:
+  match m:
+    case Fail{error}:
+      d
+    case Done{value}:
+      value
