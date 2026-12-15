@@ -2,6 +2,7 @@
 
 import Base
 import ./AoC-202602-data.bend as D
+import ./IO.bend as IO
 
 # 012345
 # roygbv
@@ -140,13 +141,42 @@ def exec2(prog: Array<U32>) -> U32:
 
 def main() -> IO(Unit):
   do IO<Unit>:
-    IO.print(Nat.show(exec(conv(D.test1), 0n)))
-    IO.print(Nat.show(exec(conv(D.test2), 0n)))
-    IO.print(Nat.show(exec(conv(D.test3), 0n)))
-    IO.print(Nat.show(exec(conv(D.data1), 0n)))
+    IO.assert_nat(
+      "part1, test1",
+      exec(conv(D.test1), 0n), 11n
+    )
+    IO.assert_nat(
+      "part1, test2",
+      exec(conv(D.test2), 0n), 30n
+    )
+    IO.assert_nat(
+      "part1, test3",
+      exec(conv(D.test3), 0n), 35n
+    )
+    IO.assert_nat(
+      "part1, data1",
+      exec(conv(D.data1), 0n), 3645n
+    )
     IO.print(A.show(sumBy(conv("rybryb"))))
-    IO.print(U32.show(exec2(sumBy(conv("rybryb")))))
-    IO.print(U32.show(exec2(sumBy(conv("vrvbvg")))))
-    IO.print(U32.show(exec2(sumBy(conv("groovyyoyo")))))
-    IO.print(U32.show(exec2(sumBy(conv("roygbvroygbvroygbv")))))
-    IO.print(U32.show(exec2(sumBy(conv(D.data1)))))
+    IO.assert_u32(
+      "part2, rybryb"
+      exec2(sumBy(conv("rybryb"))), 32
+    )
+    IO.assert_u32(
+      "part2, vrvbvg",
+      exec2(sumBy(conv("vrvbvg"))), 33
+    )
+    IO.assert_u32(
+      "part2, groovyyoyo"
+      exec2(sumBy(conv("groovyyoyo"))), 55
+    )
+    IO.assert_u32(
+      "part2, roygbvroygbvroygbv",
+      exec2(
+        sumBy(conv("roygbvroygbvroygbv"))
+      ), 103
+    )
+    IO.assert_u32(
+      "part2, data1",
+      exec2(sumBy(conv(D.data1))), 5887
+    )

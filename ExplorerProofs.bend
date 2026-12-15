@@ -3,6 +3,8 @@ import ./Explorer.bend as Explorer
 import ./Set.bend as Set
 import ./lib.bend as L
 import ./ExplorerLaws.bend as ExplorerLaws
+import ./List.bend as List
+import ./Pair2.bend as Pair2
 
 def Le(a: Nat, b: Nat) -> Data:
   match a:
@@ -187,7 +189,7 @@ def hd(-T: Data, d: T, xs: List<&2, T>) -> T:
     case h <> t:
       h
 
-def in_to_ind(-T: Data, -x: T, xs: List<&2, T>, m: ExplorerLaws.List.in(T, x, xs)) -> InD(T, x, xs):
+def in_to_ind(-T: Data, -x: T, xs: List<&2, T>, m: List.in(T, x, xs)) -> InD(T, x, xs):
   match xs:
     case []:
       match m:
@@ -238,6 +240,33 @@ def Res(explo: Explorer.Explo, L: Nat) -> Data:
           Le(dd, L)
         case False{}:
           Unit
+
+# the search state paired with the guide's result r
+def St2(
+  -S: Data, -A: Data, -str: Explorer.STR<S,String,A>, -s: S,
+  explo: Explorer.Explo, r: Explorer.Explo, -C: +List<String>, -h: String, -acts: +List<A>,
+  -d: Nat, -c: String, +q: +List<A>
+) -> Data:
+  Both<St(S, A, str, s, explo, C, h, acts, d, c, q), Res(r, endpos(A, q, 0n))>
+
+def StP(
+  -S: Data, -A: Data, -str: Explorer.STR<S,String,A>, -s: S,
+  p: Sigma<&2, &2, Explorer.Explo, x => Explorer.Explo>, -C: +List<String>, -h: String, -acts: +List<A>,
+  -d: Nat, -c: String, +q: +List<A>
+) -> Data:
+  match p:
+    case Tuple{e, r}:
+      St2(S, A, str, s, e, r, C, h, acts, d, c, q)
+
+def stp_split(
+  -S: Data, -A: Data, -str: Explorer.STR<S,String,A>, -s: S,
+  p: Sigma<&2, &2, Explorer.Explo, x => Explorer.Explo>, -C: +List<String>, -h: String, -acts: +List<A>,
+  -d: Nat, -c: String, +q: +List<A>,
+  sp: StP(S, A, str, s, p, C, h, acts, d, c, q)
+) -> St2(S, A, str, s, Pair2.fst(Explorer.Explo, Explorer.Explo, p), Pair2.snd(Explorer.Explo, Explorer.Explo, p), C, h, acts, d, c, q):
+  match p:
+    case Tuple{e, r}:
+      sp
 
 def bcase(
   -P: Bool -> Type, b: Bool,
@@ -645,7 +674,7 @@ def wit_pop(
 def nok_layer(
   ~setToList: @-st: Set -> @-y: String ->
     {True{} == Set.has2(st, y) : Bool} ->
-    ExplorerLaws.List.in(String, y, Set.to_list(st)),
+    List.in(String, y, Set.to_list(st)),
   -S: Data, -A: Data, -str: Explorer.STR<S,String,A>, -s: S,
   -V: Set, +F: Set, -h0: String, -c: String, -a: A,
   nok: NodeOK(S, A, str, s, V, F, [], h0, [], c, a)
@@ -673,7 +702,7 @@ def nok_layer(
 def pi_layer(
   ~setToList: @-st: Set -> @-y: String ->
     {True{} == Set.has2(st, y) : Bool} ->
-    ExplorerLaws.List.in(String, y, Set.to_list(st)),
+    List.in(String, y, Set.to_list(st)),
   -S: Data, -A: Data, -str: Explorer.STR<S,String,A>, -s: S,
   -V: Set, +F: Set, -h0: String, q: +List<A>, -c: String,
   pi: PI(S, A, str, s, V, F, [], h0, [], c, q)
@@ -693,7 +722,7 @@ def pi_layer(
 def wit_layer(
   ~setToList: @-st: Set -> @-y: String ->
     {True{} == Set.has2(st, y) : Bool} ->
-    ExplorerLaws.List.in(String, y, Set.to_list(st)),
+    List.in(String, y, Set.to_list(st)),
   -S: Data, -A: Data, -str: Explorer.STR<S,String,A>, -s: S,
   +F: Set, -h0: String, -d: Nat, q: +List<A>, -c: String, -j: Nat,
   w: Wit(S, A, str, s, F, [], h0, [], d, c, q, j)
@@ -736,13 +765,13 @@ def eg(
     {True{} == Set.has2(st, y) : Bool} ->
     {True{} == Set.has2(Set.add(st, x), y) : Bool},
   ~S: Data, ~A: Data, ~str: Explorer.STR<S,String,A>, ~accept: S -> String -> Bool,
-  +s: S, acts: +List<A>, +h: String, explo: Explorer.Explo, +d: Nat,
+  +s: S, acts: +List<A>, +h: String, explo: Explorer.Explo, r: Explorer.Explo, +d: Nat,
   -C: +List<String>, +q: +List<A>, +c: String,
   +ae: {True{} == accept(s, Explorer.replay.go(S, A, str, q, c, s)) : Bool},
-  st: St(S, A, str, s, explo, C, h, acts, d, c, q)
-) -> St(S, A, str, s,
-    Explorer.explore.go(S, A, Unit, str, accept,
-      Explorer.Guide{_ => False{}, Explorer.Explo.accepted, _=>r=>_=>_=>r}, s, acts, h, explo, d),
+  st: St2(S, A, str, s, explo, r, C, h, acts, d, c, q)
+) -> StP(S, A, str, s,
+    Explorer.explore.go(S, A, Explorer.Explo, str, accept,
+      Explorer.Guide{_ => False{}, Explorer.Explo.accepted, explo=>r=>_=>_=>explo}, s, acts, r, h, explo, d),
     C, h, [], d, c, q):
   match acts:
     case []:
@@ -752,51 +781,58 @@ def eg(
         case Explorer.Explo{+F, +V, acc, dd}:
           match acc:
             case True{}:
-              st
+              match st:
+                case Both{+le, _}:
+                  Both{le, le}
             case False{}:
               match st:
-                case Both{+pi, +wit}:
-                  bcase(
-                    bb => St(S, A, str, s,
-                      L.If(Explorer.Explo, bb,
-                        _ => Explorer.Explo{F, V, bb, d},
-                        _ => Explorer.explore.go(S, A, Unit, str, accept,
-                          Explorer.Guide{_ => False{}, Explorer.Explo.accepted, _=>r=>_=>_=>r}, s, t, h,
-                          Explorer.Explo.add(Explorer.Explo{F, V, bb, d}, Explorer.STR.exec(S,String,A,str,s,h,b)), d)),
-                      C, h, [], d, c, q),
-                    accept(s, Explorer.STR.exec(S,String,A,str,s,h,b)),
-                    at => wit_le(S, A, str, s, F, C, h, b <> t, d, q, c, 0n, wit),
-                    +ea => bcase(
-                      vb => St(S, A, str, s,
-                        Explorer.explore.go(S, A, Unit, str, accept,
-                          Explorer.Guide{_ => False{}, Explorer.Explo.accepted, _=>r=>_=>_=>r}, s, t, h,
-                          L.If(Explorer.Explo, vb,
-                            _ => Explorer.Explo{F, V, False{}, d},
-                            _ => Explorer.Explo{
+                case Both{stb, _}:
+                  match stb:
+                    case Both{+pi, +wit}:
+                      bcase(
+                        bb => StP(S, A, str, s,
+                          L.If(Sigma<&2, &2, Explorer.Explo, x => Explorer.Explo>, bb,
+                            _ => Tuple{Explorer.Explo{F, V, bb, d}, Explorer.Explo{F, V, bb, d}},
+                            _ => Explorer.explore.go(S, A, Explorer.Explo, str, accept,
+                              Explorer.Guide{_ => False{}, Explorer.Explo.accepted, explo=>r=>_=>_=>explo}, s, t, Explorer.Explo{F, V, bb, d}, h,
+                              Explorer.Explo.add(Explorer.Explo{F, V, bb, d}, Explorer.STR.exec(S,String,A,str,s,h,b)), d)),
+                          C, h, [], d, c, q),
+                        accept(s, Explorer.STR.exec(S,String,A,str,s,h,b)),
+                        at => Both{
+                          wit_le(S, A, str, s, F, C, h, b <> t, d, q, c, 0n, wit),
+                          wit_le(S, A, str, s, F, C, h, b <> t, d, q, c, 0n, wit)},
+                        +ea => bcase(
+                          vb => StP(S, A, str, s,
+                            Explorer.explore.go(S, A, Explorer.Explo, str, accept,
+                              Explorer.Guide{_ => False{}, Explorer.Explo.accepted, explo=>r=>_=>_=>explo}, s, t, Explorer.Explo{F, V, False{}, d}, h,
+                              L.If(Explorer.Explo, vb,
+                                _ => Explorer.Explo{F, V, False{}, d},
+                                _ => Explorer.Explo{
+                                  Set.add(F, Explorer.STR.exec(S,String,A,str,s,h,b)),
+                                  Set.add(V, Explorer.STR.exec(S,String,A,str,s,h,b)), False{}, d}), d),
+                            C, h, [], d, c, q),
+                          Set.has2(V, Explorer.STR.exec(S,String,A,str,s,h,b)),
+                          +vt => eg(~setHasAdd, ~setAddSound, ~setAddMono, ~S, ~A, ~str, ~accept,
+                            s, t, h, Explorer.Explo{F, V, False{}, d}, Explorer.Explo{F, V, False{}, d}, d, C, q, c, ae,
+                            Both{Both{
+                              pi_keep(S, A, str, s, V, F, C, h, b, t, q, c, pi, vt),
+                              wit_step(~setAddMono, S, A, str, s, False{}, V, F, C, h, b, t, d, q, c, 0n, wit,
+                                pi_keep(S, A, str, s, V, F, C, h, b, t, q, c, pi, vt), vt)}, Unit{}}),
+                          vf => eg(~setHasAdd, ~setAddSound, ~setAddMono, ~S, ~A, ~str, ~accept,
+                            s, t, h,
+                            Explorer.Explo{
                               Set.add(F, Explorer.STR.exec(S,String,A,str,s,h,b)),
-                              Set.add(V, Explorer.STR.exec(S,String,A,str,s,h,b)), False{}, d}), d),
-                        C, h, [], d, c, q),
-                      Set.has2(V, Explorer.STR.exec(S,String,A,str,s,h,b)),
-                      +vt => eg(~setHasAdd, ~setAddSound, ~setAddMono, ~S, ~A, ~str, ~accept,
-                        s, t, h, Explorer.Explo{F, V, False{}, d}, d, C, q, c, ae,
-                        Both{
-                          pi_keep(S, A, str, s, V, F, C, h, b, t, q, c, pi, vt),
-                          wit_step(~setAddMono, S, A, str, s, False{}, V, F, C, h, b, t, d, q, c, 0n, wit,
-                            pi_keep(S, A, str, s, V, F, C, h, b, t, q, c, pi, vt), vt)}),
-                      vf => eg(~setHasAdd, ~setAddSound, ~setAddMono, ~S, ~A, ~str, ~accept,
-                        s, t, h,
-                        Explorer.Explo{
-                          Set.add(F, Explorer.STR.exec(S,String,A,str,s,h,b)),
-                          Set.add(V, Explorer.STR.exec(S,String,A,str,s,h,b)), False{}, d},
-                        d, C, q, c, ae,
-                        Both{
-                          pi_add(~setHasAdd, ~setAddSound, ~setAddMono, ~S, ~A, ~str, ~accept,
-                            s, V, F, C, h, b, t, q, c, pi, ea, ae),
-                          wit_step(~setAddMono, S, A, str, s, True{},
-                            Set.add(V, Explorer.STR.exec(S,String,A,str,s,h,b)), F, C, h, b, t, d, q, c, 0n, wit,
-                            pi_add(~setHasAdd, ~setAddSound, ~setAddMono, ~S, ~A, ~str, ~accept,
-                              s, V, F, C, h, b, t, q, c, pi, ea, ae),
-                            setHasAdd(V, Explorer.STR.exec(S,String,A,str,s,h,b)))})))
+                              Set.add(V, Explorer.STR.exec(S,String,A,str,s,h,b)), False{}, d},
+                            Explorer.Explo{F, V, False{}, d},
+                            d, C, q, c, ae,
+                            Both{Both{
+                              pi_add(~setHasAdd, ~setAddSound, ~setAddMono, ~S, ~A, ~str, ~accept,
+                                s, V, F, C, h, b, t, q, c, pi, ea, ae),
+                              wit_step(~setAddMono, S, A, str, s, True{},
+                                Set.add(V, Explorer.STR.exec(S,String,A,str,s,h,b)), F, C, h, b, t, d, q, c, 0n, wit,
+                                pi_add(~setHasAdd, ~setAddSound, ~setAddMono, ~S, ~A, ~str, ~accept,
+                                  s, V, F, C, h, b, t, q, c, pi, ea, ae),
+                                setHasAdd(V, Explorer.STR.exec(S,String,A,str,s,h,b)))}, Unit{}})))
 
 def st_res(
   -S: Data, -A: Data, -str: Explorer.STR<S,String,A>, -s: S,
@@ -815,7 +851,7 @@ def st_res(
 def st_layer(
   ~setToList: @-st: Set -> @-y: String ->
     {True{} == Set.has2(st, y) : Bool} ->
-    ExplorerLaws.List.in(String, y, Set.to_list(st)),
+    List.in(String, y, Set.to_list(st)),
   -S: Data, -A: Data, -str: Explorer.STR<S,String,A>, -s: S,
   +F: Set, -V: Set, acc: Bool, -dd: Nat, -h0: String, -d: Nat,
   +q: +List<A>, -c: String,
@@ -843,58 +879,75 @@ def ex2(
     {True{} == Set.has2(Set.add(st, x), y) : Bool},
   ~setToList: @-st: Set -> @-y: String ->
     {True{} == Set.has2(st, y) : Bool} ->
-    ExplorerLaws.List.in(String, y, Set.to_list(st)),
+    List.in(String, y, Set.to_list(st)),
   ~S: Data, ~A: Data, ~str: Explorer.STR<S,String,A>, ~accept: S -> String -> Bool,
-  +s: S, fuel: Nat, +d: Nat, configs: +List<String>, explo: Explorer.Explo, +h0: String,
+  +s: S, fuel: Nat, +d: Nat, configs: +List<String>, explo: Explorer.Explo, +r: Explorer.Explo, +h0: String,
   +q: +List<A>, +c: String,
   +ae: {True{} == accept(s, Explorer.replay.go(S, A, str, q, c, s)) : Bool},
-  st: St(S, A, str, s, explo, configs, h0, [], d, c, q)
-) -> Res(Explorer.explore2(S, A, Unit, str, accept,
-      Explorer.Guide{_ => False{}, Explorer.Explo.accepted, explo=>r=>depth=>config=>r}, s, fuel, d, configs, explo),
+  st: St2(S, A, str, s, explo, r, configs, h0, [], d, c, q)
+) -> Res(Explorer.explore2(S, A, Explorer.Explo, str, accept,
+      Explorer.Guide{_ => False{}, Explorer.Explo.accepted, explo=>r=>depth=>config=>explo}, s, fuel, d, configs, r, explo),
     endpos(A, q, 0n)):
   match fuel:
     case 0n:
-      st_res(S, A, str, s, explo, configs, h0, [], d, c, q, st)
+      match st:
+        case Both{_, rr}:
+          rr
     case 1n+fp:
       match configs:
         case []:
           match explo:
             case Explorer.Explo{+F, +V, +acc, +dd}:
-              +st2 = st
-              bcase(
-                bb => Res(L.If(Explorer.Explo, bb,
-                  _ => Explorer.Explo{F, V, acc, dd},
-                  _ => Explorer.explore2(S, A, Unit, str, accept,
-                    Explorer.Guide{_ => False{}, Explorer.Explo.accepted, _=>r=>_=>_=>r}, s, fp, 1n+d,
-                    Set.to_list(F), Explorer.Explo{Set.new, V, acc, dd})),
-                  endpos(A, q, 0n)),
-                Bool.or(Set.is_empty(F), acc),
-                _ => st_res(S, A, str, s, Explorer.Explo{F, V, acc, dd}, [], h0, [], d, c, q, st2),
-                _ => ex2(~setHasAdd, ~setAddSound, ~setAddMono, ~setToList, ~S, ~A, ~str, ~accept,
-                  s, fp, 1n+d, Set.to_list(F), Explorer.Explo{Set.new, V, acc, dd}, h0, q, c, ae,
-                  st_layer(~setToList, S, A, str, s, F, V, acc, dd, h0, d, q, c, st2)))
+              match st:
+                case Both{+stb, +rr}:
+                  bcase(
+                    bb => Res(L.If(Explorer.Explo, bb,
+                      _ => r,
+                      _ => Explorer.explore2(S, A, Explorer.Explo, str, accept,
+                        Explorer.Guide{_ => False{}, Explorer.Explo.accepted, explo=>r=>_=>_=>explo}, s, fp, 1n+d,
+                        Set.to_list(F), r, Explorer.Explo{Set.new, V, acc, dd})),
+                      endpos(A, q, 0n)),
+                    Bool.or(Set.is_empty(F), acc),
+                    _ => rr,
+                    _ => ex2(~setHasAdd, ~setAddSound, ~setAddMono, ~setToList, ~S, ~A, ~str, ~accept,
+                      s, fp, 1n+d, Set.to_list(F), Explorer.Explo{Set.new, V, acc, dd}, r, h0, q, c, ae,
+                      Both{st_layer(~setToList, S, A, str, s, F, V, acc, dd, h0, d, q, c, stb), rr}))
         case +hh <> +tt:
           match explo:
             case Explorer.Explo{+F, +V, acc, +dd}:
               match acc:
                 case True{}:
-                  st
+                  match st:
+                    case Both{_, rr}:
+                      rr
                 case False{}:
                   match st:
-                    case Both{pi, wit}:
-                      ex2(~setHasAdd, ~setAddSound, ~setAddMono, ~setToList, ~S, ~A, ~str, ~accept,
-                        s, 1n+fp, d, tt,
-                        Explorer.explore.go(S, A, Unit, str, accept,
-                          Explorer.Guide{_ => False{}, Explorer.Explo.accepted, _=>r=>_=>_=>r}, s,
-                          Explorer.STR.actions(S,String,A,str,s,hh), hh,
-                          Explorer.Explo{F, V, False{}, dd}, d),
-                        hh, q, c, ae,
-                        eg(~setHasAdd, ~setAddSound, ~setAddMono, ~S, ~A, ~str, ~accept,
-                          s, Explorer.STR.actions(S,String,A,str,s,hh), hh,
-                          Explorer.Explo{F, V, False{}, dd}, d, tt, q, c, ae,
-                          Both{
-                            pi_pop(S, A, str, s, V, F, hh, tt, h0, q, c, pi),
-                            wit_pop(S, A, str, s, F, hh, tt, h0, d, q, c, 0n, wit)}))
+                    case Both{stb, rr}:
+                      match stb:
+                        case Both{pi, wit}:
+                          ex2(~setHasAdd, ~setAddSound, ~setAddMono, ~setToList, ~S, ~A, ~str, ~accept,
+                            s, 1n+fp, d, tt,
+                            Pair2.fst(Explorer.Explo, Explorer.Explo, Explorer.explore.go(S, A, Explorer.Explo, str, accept,
+                              Explorer.Guide{_ => False{}, Explorer.Explo.accepted, explo=>r=>_=>_=>explo}, s,
+                              Explorer.STR.actions(S,String,A,str,s,hh), r, hh,
+                              Explorer.Explo{F, V, False{}, dd}, d)),
+                            Pair2.snd(Explorer.Explo, Explorer.Explo, Explorer.explore.go(S, A, Explorer.Explo, str, accept,
+                              Explorer.Guide{_ => False{}, Explorer.Explo.accepted, explo=>r=>_=>_=>explo}, s,
+                              Explorer.STR.actions(S,String,A,str,s,hh), r, hh,
+                              Explorer.Explo{F, V, False{}, dd}, d)),
+                            hh, q, c, ae,
+                            stp_split(S, A, str, s,
+                              Explorer.explore.go(S, A, Explorer.Explo, str, accept,
+                                Explorer.Guide{_ => False{}, Explorer.Explo.accepted, explo=>r=>_=>_=>explo}, s,
+                                Explorer.STR.actions(S,String,A,str,s,hh), r, hh,
+                                Explorer.Explo{F, V, False{}, dd}, d),
+                              tt, hh, [], d, c, q,
+                              eg(~setHasAdd, ~setAddSound, ~setAddMono, ~S, ~A, ~str, ~accept,
+                                s, Explorer.STR.actions(S,String,A,str,s,hh), hh,
+                                Explorer.Explo{F, V, False{}, dd}, r, d, tt, q, c, ae,
+                                Both{Both{
+                                  pi_pop(S, A, str, s, V, F, hh, tt, h0, q, c, pi),
+                                  wit_pop(S, A, str, s, F, hh, tt, h0, d, q, c, 0n, wit)}, rr})))
 
 def MDisc(m: Maybe<&2, Nat>) -> Type:
   match m:
@@ -934,7 +987,7 @@ def st0b(
   ~S: Data, ~A: Data, ~str: Explorer.STR<S,String,A>,
   +s: S, +cf: String, +a0: A, +r: +List<A>,
   +pi: PI(S, A, str, s, Set.new, Set.new, Explorer.STR.initial(S,String,A,str,s), cf, [], cf, a0 <> r),
-  ci: ExplorerLaws.List.in(String, cf, Explorer.STR.initial(S,String,A,str,s))
+  ci: List.in(String, cf, Explorer.STR.initial(S,String,A,str,s))
 ) -> St(S, A, str, s, Explorer.Explo.new, Explorer.STR.initial(S,String,A,str,s), cf, [], 1n, cf, a0 <> r):
   match pi:
     case Both{ind, _}:
@@ -950,7 +1003,7 @@ def st0(
   ~S: Data, ~A: Data, ~str: Explorer.STR<S,String,A>,
   +s: S, +cf: String, +a0: A, +r: +List<A>,
   v: ExplorerLaws.Valid(S, A, str, s, cf, a0 <> r),
-  ci: ExplorerLaws.List.in(String, cf, Explorer.STR.initial(S,String,A,str,s))
+  ci: List.in(String, cf, Explorer.STR.initial(S,String,A,str,s))
 ) -> St(S, A, str, s, Explorer.Explo.new, Explorer.STR.initial(S,String,A,str,s), cf, [], 1n, cf, a0 <> r):
   st0b(~S, ~A, ~str, s, cf, a0, r,
     pi0(~S, ~A, ~str, s, Explorer.STR.initial(S,String,A,str,s), cf, [], a0 <> r, cf, v), ci)
@@ -972,13 +1025,13 @@ def ExplorerLaws.shortestPath(
       ae => lt_le_absurd(
         List.length(&2, A, a0 <> r), rt,
         len_le(A, a0 <> r, rt, fin(
-          Explorer.explore2(S, A, Unit, str, accept,
-            Explorer.Guide{_ => False{}, Explorer.Explo.accepted, _=>r=>_=>_=>r}, s2, fu, 1n,
-            Explorer.STR.initial(S,String,A,str,s2), Explorer.Explo.new),
+          Explorer.explore2(S, A, Explorer.Explo, str, accept,
+            Explorer.Guide{_ => False{}, Explorer.Explo.accepted, explo=>r=>_=>_=>explo}, s2, fu, 1n,
+            Explorer.STR.initial(S,String,A,str,s2), Explorer.Explo.new, Explorer.Explo.new),
           rt, endpos(A, a0 <> r, 0n),
           ex2(~setHasAdd, ~setAddSound, ~setAddMono, ~setToList, ~S, ~A, ~str, ~accept,
-            s2, fu, 1n, Explorer.STR.initial(S,String,A,str,s2), Explorer.Explo.new, cf,
+            s2, fu, 1n, Explorer.STR.initial(S,String,A,str,s2), Explorer.Explo.new, Explorer.Explo.new, cf,
             a0 <> r, cf, ae,
-            st0(~S, ~A, ~str, s2, cf, a0, r, validPath, configInitial)),
+            Both{st0(~S, ~A, ~str, s2, cf, a0, r, validPath, configInitial), Unit{}}),
           exploResult)),
         shorterPath)

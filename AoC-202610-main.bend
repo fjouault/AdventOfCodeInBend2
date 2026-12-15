@@ -486,7 +486,7 @@ def exec1.go(
           Explorer.explore(
             Region,
             Action,
-            Unit,
+            Explorer.Explo,
             Explorer.STR{
               initial_string,
               actions_string,
@@ -509,9 +509,9 @@ def exec1.go(
                     ),
                   _=>False{}
                 )
-              explo=>r=>depth=>config=>r
+              explo=>r=>depth=>config=>explo
             },
-            Unit{},
+            Explorer.Explo.new(),
             Debug.debug(
               Region,"",Region.show,
               region
@@ -659,7 +659,7 @@ def exec2.go(
           Explorer.explore(
             Region,
             BAction,
-            Unit,
+            Explorer.Explo,
             Explorer.STR{
               initial_string,
               Explorer.stringify_actions(
@@ -690,9 +690,9 @@ def exec2.go(
                     ),
                   _=>False{}
                 ),
-              explo=>r=>depth=>config=>r
+              explo=>r=>depth=>config=>explo
             },
-            Unit{},
+            Explorer.Explo.new,
             Debug.debug(
               Region,"",Region.show,
               region
@@ -725,7 +725,7 @@ def World.swap(self: World)->World:
       )}
 
 def Region.to_dists(
-  region: Region
+  +region: Region
 )->GenericGrid(Nat):
   Explorer.explore(
     Region, Action, GenericGrid(Nat),
@@ -755,6 +755,8 @@ def World.to_dists(
   match world:
     case World{region <> _}:
       Region.to_dists(region)
+    case _:
+      GenericGrid.replicate(Nat,0n,0n,0n)
 
 def main()->IO(Unit):
   +data1 =

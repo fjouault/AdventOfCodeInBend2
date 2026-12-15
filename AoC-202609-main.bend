@@ -532,7 +532,7 @@ def exec2(+grid:Grid)->Set:
     Explorer.explore(
       Grid,
       Char,
-      Unit,
+      Explorer.Explo,
       Explorer.STR{
         grid=>[Grid.show2(Some{grid})],
         _=>actions,
@@ -542,9 +542,9 @@ def exec2(+grid:Grid)->Set:
       Explorer.Guide{
         _=>False{},
         _=>False{},
-        _=>_=>_=>_=>Unit{}
+        explo=>_=>_=>_=>explo
       },
-      Unit{},
+      Explorer.Explo.new,
       grid,
       Debug.trace(
         Nat,"nb to fill: "++Nat.show(n),

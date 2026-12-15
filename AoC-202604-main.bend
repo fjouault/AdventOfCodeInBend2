@@ -6,6 +6,10 @@ import ./debug.bend as Debug
 import ./String.bend as String
 import ./lib.bend as L
 import ./List.bend as List
+import ./IO.bend as IO
+
+def debug()->Bool:
+  False{}
 
 type Code is Data:
   Code{data: +List<Char>, len: Nat}
@@ -84,7 +88,11 @@ def process1.go(fuel: Nat, +s: String, +len: Nat) -> Maybe<&2, Code>:
 def process1(+s: String) -> Nat:
   len = {3n : Nat}
   +code = process1.go(String.length(s), s, 1n)
-  Debug.trace(Nat, s ++ ": " ++ Maybe.show(&2, Code, Code.show, code), Code.len(Maybe.default(&2, Code, code, Code.new(0n))))
+  Debug.ctrace(
+    Nat, debug,
+    _=>s ++ ": " ++ Maybe.show(&2, Code, Code.show, code),
+    Code.len(Maybe.default(&2, Code, code, Code.new(0n)))
+  )
 
 def exec1.loop(xs: +List<String>, acc: Nat) -> Nat:
   match xs:
@@ -102,7 +110,19 @@ def exec2(s: String) -> Nat:
 
 def main() -> IO(Unit):
   do IO<Unit>:
-    IO.print(Nat.show(exec1(D.test1)))
-    IO.print(Nat.show(exec1(D.data1)))
-    IO.print(Nat.show(exec2(D.test2)))
-    IO.print(Nat.show(exec2(D.data1)))
+    IO.assert_nat(
+      "part1, test1",
+      exec1(D.test1), 16n
+    )
+    IO.assert_nat(
+      "oart1, data1",
+      exec1(D.data1), 7947n
+    )
+    IO.assert_nat(
+      "part2, test2",
+      exec2(D.test2), 16n
+    )
+    IO.assert_nat(
+      "part2, data1",
+      exec2(D.data1), 1759n
+    )

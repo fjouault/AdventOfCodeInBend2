@@ -7,8 +7,12 @@ import ./debug.bend as Debug
 import ./String.bend as String
 import ./lib.bend as L
 import ./List.bend as List
-import Grid.bend as Grid
-import Point.bend as Point
+import ./Grid.bend as Grid
+import ./Point.bend as Point
+import ./IO.bend as IO
+
+def debug()->Bool:
+  False{}
 
 def Grid()->Data:
   Grid.Grid
@@ -72,9 +76,10 @@ def Grid_countRectangles.cells(+grid: Grid, +x1: Nat, +y1: Nat, +x2: Nat, +y2: N
       acc = L.If(
         Nat,
         (Grid_is_full(grid, x11, y1) && Grid_is_full(grid, x11, y2)) && Grid_is_full(grid, x2, y1),
-        _ => Debug.trace(
+        _ => Debug.ctrace(
           Nat,
-          Nat.show(x11) ++ "," ++ Nat.show(y1) ++ "," ++ Nat.show(x2) ++ "," ++ Nat.show(y2),
+          debug,
+          _=>Nat.show(x11) ++ "," ++ Nat.show(y1) ++ "," ++ Nat.show(x2) ++ "," ++ Nat.show(y2),
           1n+acc
         ),
         _ => acc
@@ -105,9 +110,10 @@ def Grid_countSquares(+grid: Grid, +x1: Nat, +y1: Nat, +x2: Nat, +y2: Nat, +acc:
       acc = L.If(
         Nat,
         ((((y1 >= delta : Nat) && (y2 >= delta : Nat)) && Grid_is_full(grid, (x1 + delta : Nat), (y1 - delta : Nat))) && Grid_is_full(grid, x1, (y2 - delta : Nat))) && Grid_is_full(grid, (x2 + delta : Nat), y1),
-        _ => Debug.trace(
+        _ => Debug.ctrace(
           Nat,
-          Nat.show(x1) ++ "," ++ Nat.show(y1) ++ "," ++ Nat.show(x2) ++ "," ++ Nat.show(y2) ++ "," ++ Nat.show(delta),
+          debug,
+          _=>Nat.show(x1) ++ "," ++ Nat.show(y1) ++ "," ++ Nat.show(x2) ++ "," ++ Nat.show(y2) ++ "," ++ Nat.show(delta),
           1n+acc
         ),
         _ => acc
@@ -171,17 +177,27 @@ def exec2(s: String) -> Maybe<&2, Nat>:
     return Grid_traverse.rot(grid)
 
 def main() -> IO(Unit):
-  +grid4 = Grid.from_string(D.test4)
-  +grid12 = Grid.from_string(D.test12)
-  +grid2 = Grid.from_string(D.data1)
-  +grid13 = Grid.from_string(D.test13)
-  +grid14 = Grid.from_string(D.test14)
-  +grid15 = Grid.from_string(D.test15)
-  +grid18 = Grid.from_string(D.test18)
+  # +grid4 = Grid.from_string(D.test4)
+  # +grid12 = Grid.from_string(D.test12)
+  # +grid2 = Grid.from_string(D.data1)
+  # +grid13 = Grid.from_string(D.test13)
+  # +grid14 = Grid.from_string(D.test14)
+  # +grid15 = Grid.from_string(D.test15)
+  # +grid18 = Grid.from_string(D.test18)
   do IO<Unit>:
-    IO.print(Maybe.show(
-      &2,
-      Nat,
-      Nat.show,
-      exec2(D.data1)
-    ))
+    IO.assert_mnat(
+      "part1, test4",
+      exec1(D.test4), Some{1n}
+    )
+    IO.assert_mnat(
+      "part1, data1"
+      exec1(D.data1), Some{264n}
+    )
+    IO.assert_mnat(
+      "part2, test12",
+      exec2(D.test12), Some{1n}
+    )
+    IO.assert_mnat(
+      "part2, data1"
+      exec2(D.data1), Some{941n}
+    )

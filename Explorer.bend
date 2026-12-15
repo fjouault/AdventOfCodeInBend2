@@ -6,6 +6,10 @@ import ./List.bend as List
 import ./Char.bend as Char
 import ./Nat.bend as Nat
 import ./Set.bend as Set
+import ./Pair2.bend as Pair2
+
+def Pair2(-A: Data, -B: Data)->Data:
+  Pair2.Pair2(A, B)
 
 type Explo is Data:
   Explo{
@@ -43,6 +47,15 @@ def Guide.should_stop(
   match self:
     case Guide{onAccept, should_stop, update}:
       should_stop
+
+def Guide.update(
+  -C: Data,
+  -R: Data,
+  self: Guide<C, R>
+)->Explo->R->Nat->C->R:
+  match self:
+    case Guide{onAccept, should_stop, update}:
+      update
 
 type Status<-R: Data> is Data:
   Status{
@@ -140,26 +153,28 @@ def explore.go(
   ~guide: Guide<String,R>,
   +s: S,
   actions: +List<A>,
+  r: R,
   +config: String,
   +explo: Explo,
   +depth: Nat
-) -> Explo:
+) -> Pair2(Explo,R):
   match actions:
     case Nil{}:
-      explo
+      Tuple{explo, r}
     case Con{+action, t}:
       +newConfig = STR.exec(S,String,A,str,s,config,action)
       +explo: Explo = Explo.set_accepted(explo, accept(s,newConfig), depth)
+      +r = Guide.update(String,R,guide,explo,r,depth,newConfig)
       L.If(
-        Explo
+        Pair2(Explo,R)
         Guide.should_stop(String,R,guide,explo),
-        _=>explo,
-        _=>ret = explore.go(S,A,R,str,accept,guide,s,t, config, Explo.add(
+        _=>Tuple{explo,r},
+        _=>ret = explore.go(S,A,R,str,accept,guide,s,t, r, config, Explo.add(
           explo,
           newConfig
         ), depth)
         trace(
-          Explo,
+          Pair2(Explo,R),
           config ++ "-" ++ "someAction" ++ "->" ++ newConfig,
           False{},
           ret
@@ -185,24 +200,25 @@ def explore2(
   fuel: Nat,
   +depth: Nat,
   configs: +List<String>,
+  +r: R,
   +explo: Explo
-) -> Explo:
+) -> R:
   match fuel:
     case 0n:
-      explo
+      r
       #Explo.visited(explo)
     case 1n++fuelp:
       match configs:
         case Nil{}:
           L.If(
-            Explo,
+            R,
               Set.is_empty(Explo.frontier(explo))
             ||
               Guide.should_stop(
                 String,R,guide,explo
               )
             ,
-            _ => explo,#Explo.visited(explo),
+            _ => r,#Explo.visited(explo),
             _ => explore2(
               S,
               A,
@@ -214,6 +230,7 @@ def explore2(
               fuelp,
               1n+depth,
               Set.to_list(Explo.frontier(explo)),
+              r,
               Debug.trace(
                 Explo,
                 "(depthp: "++
@@ -228,12 +245,26 @@ def explore2(
           )
         case Con{+config, t}:
           L.If(
-            Explo,
+            R,
             Guide.should_stop(
               String,R,guide,explo
             ),
-            _ => explo,#Explo.visited(explo),
+            _ => r,#explo,#Explo.visited(explo),
             _ =>
+              +ret = explore.go(
+                  S,
+                  A,
+                  R,
+                  str,
+                  accept,
+                  guide,
+                  s,
+                  STR.actions(S,String,A,str,s,config),
+                  r,
+                  config,
+                  explo,
+                  depth
+                )
               explore2(
                 S,
                 A,
@@ -245,20 +276,9 @@ def explore2(
                 fuel,
                 depth,
                 t,
+                Pair2.snd(Explo,R,ret),
                 #keypad,
-                explore.go(
-                  S,
-                  A,
-                  R,
-                  str,
-                  accept,
-                  guide,
-                  s,
-                  STR.actions(S,String,A,str,s,config),
-                  config,
-                  explo,
-                  depth
-                )
+                Pair2.fst(Explo,R,ret)
               )
           )
 
@@ -273,10 +293,10 @@ def explore(
   rinit: R,
   +s: S,
   fuel: Nat,
-) -> Explo:
+) -> R:
   explore2(
     S,A,R,str,accept,guide,s,fuel,1n,
-    STR.initial(S,String,A,str,s),
+    STR.initial(S,String,A,str,s),rinit,
     Explo.new
   )
 
@@ -286,13 +306,13 @@ def shortest_accept(
   s: S, fuel: Nat
 )->Maybe<&2,Nat>:
   +explo = explore(
-    S,A,Unit,str,accept,
+    S,A,Explo,str,accept,
     Guide{
       _=>False{},
       Explo.accepted,
-      explo=>r=>_=>_=>r
+      explo=>r=>_=>_=>explo
     },
-    Unit{},
+    Explo.new(),
     s,fuel
   )
   Bool.pick(

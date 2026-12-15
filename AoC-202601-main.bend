@@ -5,7 +5,12 @@ import ./AoC-202601-data.bend as D
 import ./debug.bend as Debug
 import ./String.bend as String
 import ./List.bend as List
-import Pair2.bend as Pair2
+import ./Pair2.bend as Pair2
+import ./lib.bend as L
+import ./IO.bend as IO
+
+def debug()->Bool:
+  False{}
 
 def compose(-A: Type, -B: Type, -C: Type, f: B -> C, g: A -> B, x: A) -> C:
   f(g(x))
@@ -62,28 +67,32 @@ def exec(~x1: Nat -> Nat -> Bool, s: String) -> Nat:
       Count,
       Nat,
       x => Maybe.default(&2, Nat, Nat.read(Count.fst(x)), 0n),
-      Debug.debug(
+      Debug.cdebug(
         +List<Count>,
-        "take",
+        debug,
+        _=>"take",
         List.tcshow(&2, Count, Count.show),
         List.take(
           &2,
           Count,
-          Debug.debug(
+          Debug.cdebug(
             +List<Count>,
-            "sort",
+            debug,
+            _=>"sort",
             List.tcshow(&2, Count, Count.show),
             List.sort(
               Count,
               x => y => x1(Count.snd(x), Count.snd(y)),
-              Debug.debug(
+              Debug.cdebug(
                 +List<Count>,
-                "sumBy",
+                debug,
+                _=>"sumBy",
                 List.tcshow(&2, Count, Count.show),
                 List2.sumBy(
-                  Debug.debug(
+                  Debug.cdebug(
                     +List<Nat>,
-                    "map",
+                    debug,
+                    _=>"map",
                     List.tcshow(&2, Nat, Nat.show),
                     List.map2(
                       String,
@@ -111,7 +120,19 @@ def exec2(s: String) -> Nat:
 
 def main() -> IO(Unit):
   do IO<Unit>:
-    IO.print(Nat.show(exec1(D.test1)))
-    IO.print(Nat.show(exec1(D.data1)))
-    IO.print(Nat.show(exec2(D.test1)))
-    IO.print(Nat.show(exec2(D.data1)))
+    IO.assert_nat(
+      "part1, test1"
+      exec1(D.test1),
+      186276n
+    )
+    IO.assert_nat(
+      "part1, data1",
+      exec1(D.data1), 134626765n)
+    IO.assert_nat(
+      "part2, test1",
+      exec2(D.test1), 193050n
+    )
+    IO.assert_nat(
+      "part2, data1",
+      exec2(D.data1), 220355787n
+    )

@@ -146,3 +146,12 @@ def tclength.go(
 
 def tclength(a,A:Kind(a),xs:List<a,A>)->Nat:
   tclength.go(a,A,xs,0n)
+
+def in(
+  -A: Data, x: A, xs: +List<A>
+)->Type:
+  match xs:
+    case []:
+      Empty
+    case h <> t:
+      {x<>t==xs:+List<A>} | in(A, x, t)

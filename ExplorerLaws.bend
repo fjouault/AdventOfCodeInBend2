@@ -1,15 +1,8 @@
 import Base
 import ./Set.bend as Set
 import ./Explorer.bend as Explorer
+import ./List.bend as List
 
-def List.in(
-  -A: Data, x: A, xs: +List<A>
-)->Type:
-  match xs:
-    case []:
-      Empty
-    case h <> t:
-      {x<>t==xs:+List<A>} | List.in(A, x, t)
   # Sigma<
   #   &2,&1,
   #   +List<A>,
