@@ -10,6 +10,10 @@ import ./Char.bend as Char
 import ./Nat.bend as Nat
 import ./Re.bend as Re
 import ./MyResult.bend as MyResult
+import ./IO.bend as IO
+
+def debug()->Bool:
+  False{}
 
 type Explo is Data:
   Explo{frontier: Set(), visited: Set()}
@@ -207,9 +211,10 @@ def Keypad.from_string(s: String) -> Keypad:
       String,
       Button,
       Button.from_string,
-      Debug.trace(
+      Debug.ctrace(
         +List<String>,
-        "split",
+        debug,
+        _=>"split",
         String.tcsplit(s, ' ')
       )
     )
@@ -378,9 +383,10 @@ def explore(
             _ => explore(
               depthp,
               Set.to_list(Explo.frontier(explo)),
-              Debug.trace(
+              Debug.ctrace(
                 Keypad,
-                "status: (#visited=" ++ Nat.show(
+                debug,
+                _=>"status: (#visited=" ++ Nat.show(
                   Set.size(Explo.visited(explo))
                 ) ++ ",#frontier=" ++ Nat.show(
                   Set.size(Explo.frontier(explo))
@@ -416,12 +422,48 @@ def main() -> IO(Unit):
         Keypad.from_string(D.test1)
       )
     )
-    IO.print(Nat.show(Set.sum(
-      explore(
-        100n,
-        ["0"],
-        Keypad.from_string(D.data1),
-        Explo.new()
-      )
-    )))
+    IO.assert_nat(
+      "part1, test1",
+      Set.sum(
+        explore(
+          3n,
+          ["0"],
+          Keypad.from_string(D.test1),
+          Explo.new()
+        )
+      ), 4268n
+    )
+    IO.assert_nat(
+      "part1, data1",
+      Set.sum(
+        explore(
+          3n,
+          ["0"],
+          Keypad.from_string(D.data1),
+          Explo.new()
+        )
+      ), 24359n
+    )
+    IO.assert_nat(
+      "part2, test1",
+      Set.sum(
+        explore(
+          100n,
+          ["0"],
+          Keypad.from_string(D.test1),
+          Explo.new()
+        )
+      ), 35332647n
+    )
+    IO.assert_nat(
+      "part2, data1",
+      Set.sum(
+        explore(
+          100n,
+          ["0"],
+          Keypad.from_string(D.data1),
+          Explo.new()
+        )
+      ), 37891524n
+    )
 
