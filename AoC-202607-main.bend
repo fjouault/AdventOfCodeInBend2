@@ -15,9 +15,13 @@ import ./Multimap.bend as Multimap
 import ./DNat.bend as DNat
 import ./Maybe.bend as Maybe
 import ./MyResult.bend as MyResult
+import ./IO.bend as IO
 
 #import bend-kit-regex@0.9.0.3/regex.bend as Re
 import Re.bend as Re
+
+def debug()->Bool:
+  False{}
 
 def Multimap(-A: Data)->Data:
   Multimap.Multimap<A>
@@ -223,16 +227,16 @@ def LI.parse(s:String)->MyResult(&2,LI):
   pats: Pats <- Pats.new()
   +parsed: MInstrs = LI.read.go(
     pats
-    Debug.trace(
-      Strings
-      "split"
+    Debug.ctrace(
+      Strings, debug,
+      _=>"split",
       String.tcsplit(s,'\n')
     )
     []
   )
-  return Debug.trace(
-    LI
-    MyResult.s.show(
+  return Debug.ctrace(
+    LI,debug,
+    _=>MyResult.s.show(
       &2,Instr
       Instr.show
       parsed
@@ -258,6 +262,12 @@ def LI.show(self:LI)->String:
 
 def MPoint()->Data:
   Maybe<&2,Point.Point>
+
+def MPoint.is_eq(x: MPoint, y: MPoint)->Bool:
+  Maybe.is_eq(
+    Point.Point, Point.is_eq, x, y
+  )
+
 def MPoint.map(
   f: Point.Point->Point.Point,
   self:MPoint,
@@ -556,8 +566,37 @@ def LI.complete(li:LI)->LI:
         )
       )
 
+def assert(
+  case_name: String, needle: String,
+  li: MyResult(&2, LI), expected: Point.Point
+)->IO(Unit):
+  IO.assert(
+    MyResult(&2, MPoint),
+    MyResult.show(
+      &2,MPoint,
+      MPoint.show
+    ),
+    MyResult.is_eq(&2, MPoint, MPoint.is_eq),
+    "part1, test1",
+    MyResult.map(
+      &2,LI,
+      MPoint,
+      li=>LI.find(li,
+        needle
+      ),
+      li
+    ), Done{Some{expected}}
+  )
+
 def main()->IO(Unit):
-  +li = MyResult.map(
+  +test1 = MyResult.map(
+    &2,LI,LI,LI.complete,
+    LI.parse(
+      #D.test1
+      D.test1
+    )
+  )
+  +data1 = MyResult.map(
     &2,LI,LI,LI.complete,
     LI.parse(
       #D.test1
@@ -565,22 +604,28 @@ def main()->IO(Unit):
     )
   )
   do IO<Unit>:
-    IO.print(MyResult.show(
-      &2,LI,
-      LI.show,
-      li
-    ))
-    
-    IO.print(MyResult.show(
-      &2,MPoint,
-      MPoint.show,
-      MyResult.map(
+    IO.if(
+      debug,
+      _=>IO.print(MyResult.show(
         &2,LI,
-        MPoint
-        li=>LI.find(li,
-          #"SHOVEL"
-          "X"
-        )
-        li
-      )
-    ))
+        LI.show,
+        test1
+      )),
+      _=>IO.nop
+    )
+
+    assert(
+      "part1, test1", "SHOVEL",
+      test1, Point.new(10185n,13797n)
+    )
+
+    assert(
+      "part1, data1", "SHOVEL",
+      data1, Point.new(10353n,11370n)
+    )
+
+    # TODO
+    assert(
+      "part2, data1", "X",
+      data1, Point.new(0n, 0n)
+    )

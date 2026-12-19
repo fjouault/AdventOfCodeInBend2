@@ -3,10 +3,11 @@
 import Base
 import AoC-202608-data.bend as D
 import ./MyResult.bend as MyResult
-import Maybe.bend as Maybe
-import Re.bend as Re
-import String.bend as String
+import ./Maybe.bend as Maybe
+import ./Re.bend as Re
+import ./String.bend as String
 import ./Nat.bend as Nat
+import ./IO.bend as IO
 
 def MyResult(-a: Quant, -A: Kind(a))->Kind(a):
   MyResult.MyResult(a, A)
@@ -104,28 +105,61 @@ def wrap(self:String,+len:Nat)->String.s:
     &2,String,wrap.go(self,len,len"",[])
   )
 
+def assert(
+  regex: MyResult(&2, Re.Regex),
+  case_name: String,
+  data: String,
+  part2: Bool,
+  expected: String
+)->IO(Unit):
+  IO.assert(
+    MyResult(&2, String),
+    MyResult.show(
+      &2,String,
+      x=>x
+    ),
+    MyResult.is_eq(
+      &2, String, String.eq
+    ),
+    case_name,
+    MyResult.map(
+      &2,Problem,String,
+      Problem.exec,
+      parse(regex, data)
+    ), Done{expected}
+  )
+
 def main()->IO(Unit):
   +regex: MyResult(&2,Re.Regex) =
     Re.compile("^Seed: ([a-z]+)
 Password start: (\\d+)
 Password length: (\\d+)$")
   do IO<Unit>:
-    IO.print(MyResult.show(
-      &2,String,
-      x=>x,
-      MyResult.map(
-        &2,Problem,String,
-        Problem.exec,
-        parse(regex,D.data1)
-      )
-    ))
+    assert(
+      regex, "part1, test1",
+      D.test1, False{}, "dceacbed"
+    )
+    assert(
+      regex, "part1, data1",
+      D.data1, False{}, "dqgcpfcbfqgcbvdq"
+    )
+    
+    # TODO
+    assert(
+      regex, "part2, test1",
+      D.test1, True{}, "edebcaac"
+    )
     IO.print(MyResult.show(
       &2,String.s,
       List.show(&2,String,x=>x),
       MyResult.map(
         &2,Problem,
         String.s,
-        p=>wrap(expand(150n,Problem.seed(p),0n),74n),
+        p=>
+          # wrap(
+            +a = expand(700n,Problem.seed(p),0n)
+            [a++":"++Nat.show(String.length(a))]
+          # ,74n),
         parse(regex,D.test1)
       )
     ))

@@ -417,10 +417,15 @@ def Explo.new() -> Explo:
 
 def main() -> IO(Unit):
   do IO<Unit>:
-    IO.print(
-      Keypad.show(
-        Keypad.from_string(D.test1)
-      )
+    L.If(
+      IO(Unit),
+      debug,
+      _=>IO.print(
+        Keypad.show(
+          Keypad.from_string(D.test1)
+        )
+      ),
+      _=>IO.pure(Unit, Unit{})
     )
     IO.assert_nat(
       "part1, test1",

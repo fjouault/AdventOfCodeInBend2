@@ -39,6 +39,17 @@ type Grid<-A: Data> is Data:
     cells: Vec(Vec(A, width), height)
   }
 
+def replicate(
+  -A: Data, +width: Nat, +height: Nat, x: A
+)->Grid<A>:
+  Grid{
+    width, height,
+    Vec.replicate(
+      Vec(A, width), height, 
+      Vec.replicate(A, width, x)
+    )
+  }
+
 def Grid.width(
   -A: Data, grid: Grid<A>
 )->Nat:
@@ -143,7 +154,7 @@ def parse(
 #     "error parsing grid from: "++s
 #   )
 
-def show(
+def show_bad(
   ~A: Data, ~A.show: A->String,
   self: Grid<A>
 ) -> String:
@@ -158,6 +169,67 @@ def show(
         cells
       )
 
+def show_bad2(
+  ~A: Data, ~A.show: A->String,
+  self: Grid<A>
+) -> String:
+  match self:
+    case Grid{width, +height, cells}:
+      List.show(
+        &2, +List<A>,
+        List.show(&2, A, A.show),
+        List.map2(
+          Vec(A, width), +List<A>,
+          Vec.to_list(A, width),
+          Vec.to_list(
+            Vec(A, width), height, cells
+          )
+        )
+      )
+
+def to_list.go(
+  ~A: Data,
+  +width: Nat, n: Nat,
+  cells: Vec(Vec(A, width), n)
+)->+List<+List<A>>:
+  match n:
+    case 0n:
+      []
+    case 1n+p:
+      match cells:
+        case Tuple{h, t}:
+          Vec.to_list(
+            A, width, h
+          )<>to_list.go(A, width, p, t)
+
+def to_list(
+  ~A: Data, self: Grid<A>
+) -> +List<+List<A>>:
+  match self:
+    case Grid{width, +height, cells}:
+      to_list.go(
+        A, width, height, cells
+      )
+
+def show(
+  ~A: Data, ~A.show: A->String,
+  self: Grid<A>
+) -> String:
+  match self:
+    case Grid{+width, +height, cells}:
+      "(" ++ Nat.show(width) ++ "x" ++
+      Nat.show(height) ++ ")\n" ++
+      List.show(
+        &2, +List<A>,
+        List.show(&2, A, A.show),
+        to_list(A, self)
+      )
+
+def main()->IO(Unit):
+  IO.print(show(
+    Nat,Nat.show,
+    replicate(Nat, 5n, 5n, 1n)
+  ))
 # def show2(mgrid: Maybe<&2, Grid>) -> String:
 #   match mgrid:
 #     case None{}:
@@ -238,55 +310,170 @@ def set(
 #         _=>get(Some{grid},Point.plus(point,dx,dy))
 #       )
 
-# def traverse.cols(
-#   ~A: Data,
-#   ~f: Grid->Nat->Nat->Char->A->A,
-#   +grid: Grid,
-#   cells: +List<Char>,
-#   +x: Nat,
-#   +y: Nat,
-#   +acc: A
-# )->A:
-#   match cells:
-#     case []:
-#       acc
-#     case h <> t:
-#       traverse.cols(
-#         A,f,grid,t,1n+x,y,
-#         f(grid,x,y,h,acc)
-#       )
+def traverse.cols(
+  ~A: Data, ~B: Data,
+  ~f: @grid:Grid<A>
+    ->@x:Fin(Grid.width(A, grid))
+    ->@y:Fin(Grid.height(A, grid))
+    ->@v:A->@acc:B->B,
+  +grid: Grid<A>,
+  rw: Nat, rh: Nat,
+  cells: Vec(A, rw),
+  +x: Fin(Grid.width(A,grid)),
+  +y: Fin(Grid.height(A,grid)),
+  +acc: B
+)->B:
+  match grid:
+    case Grid{width, height, _}:
+      match rw:
+        case 0n:
+          acc
+        case 1n+p:
+          match cells:
+            case Tuple{h,t}:
+              traverse.cols(
+                A,B,f,grid,p,rh,t,
+                Maybe.default(
+                  &2, Fin.Fin(width),
+                  Fin.from_nat(
+                    width,
+                    1n+Fin.to_nat(width, x)
+                  ), x
+                ),y,
+                f(grid,x,y,h,acc)
+              )
 
-# def traverse.rows(
-#   ~A: Data, ~B: Data,
-#   ~f: Grid<A>->Nat->Nat->A->B->B,
-#   +grid: Grid<A>,
-#   rows: Vec(Vec(A, Grid.width(A, grid)), Grid.height(A, grid)),
-#   +y: Nat,
-#   acc:B
-# )->B:
-#   match grid:
-#     case Grid{width, height, cells}:
-#       match height:
-#         case 0n:
-#           acc
-#         case 1n+p:
-#           match rows:
-#             case Tuple{h, t}:
-#               traverse.rows(
-#                 A,B,f,grid,t,1n+y,traverse.cols(
-#                   A,f,grid,h,0n,y,acc
-#                 )
-#               )
+def traverse.rows(
+  ~A: Data, ~B: Data,
+  ~f: @grid:Grid<A>
+    ->@x:Fin(Grid.width(A, grid))
+    ->@y:Fin(Grid.height(A, grid))
+    ->@v:A->@acc:B->B,
+  +grid: Grid<A>,
+  +rw: Nat, rh: Nat,
+  rows: Vec(Vec(A, rw), rh),
+  +y: Fin(Grid.height(A, grid)),
+  acc:B
+)->B:
+  match grid:
+    case Grid{width, height, cells}:
+      match width:
+        case 0n:
+          acc
+        case 1n+_:
+          match rh:
+            case 0n:
+              acc
+            case 1n++p:
+              match rows:
+                case Tuple{h, t}:
+                  traverse.rows(
+                    A,B,f,grid,rw,p,t,
+                    Maybe.default(
+                      &2, Fin.Fin(height),
+                      Fin.from_nat(
+                        height,
+                        1n+Fin.to_nat(height, y)
+                      ), y
+                    ),
+                    traverse.cols(
+                      A,B,f,grid,rw,rh,h,Fin.FZero{},y,acc
+                    )
+                  )
 
-# def traverse(
-#   ~A: Data, ~B: Data,
-#   ~f: @grid:Grid<A>->@x:Nat->@y:Nat->@v:A->@acc:B->B,
-#   +self: Grid<A>,
-#   x: B
-# )->B:
-#   match self:
-#     case Grid{cwidth, height, cells}:
-#       traverse.rows(A,B,f,self,cells,0n,x)
+def traverse(
+  ~A: Data, ~B: Data,
+  ~f: @grid:Grid<A>
+    ->@x:Fin(Grid.width(A, grid))
+    ->@y:Fin(Grid.height(A, grid))
+    ->@v:A->@acc:B->B,
+  +self: Grid<A>,
+  acc: B
+)->B:
+  match self:
+    case Grid{width, height, cells}:
+      match height:
+        case 0n:
+          acc
+        case 1n+_:
+          traverse.rows(
+            A,B,f,self,width,height,cells,
+            Fin.FZero{},acc
+          )
+
+# x : Fin(b) seen as a Fin(a), given a == b
+def cast(-a: Nat, -b: Nat, e: {a == b : Nat}, x: Fin.Fin(b)) -> Fin.Fin(a):
+  %Equal.sym(Nat, a, b, e) : Fin.Fin(_)
+  x
+
+# what the map over the rows carries: the grid, with w its width and h its height
+def RowEnv(-A: Data, w: Nat, h: Nat) -> Data:
+  Sigma<&2, &2, Grid<A>, g =>
+    Sigma<&2, &2, {Grid.width(A, g) == w : Nat}, _ =>
+      {Grid.height(A, g) == h : Nat}>>
+
+# what the map over one row carries: the grid, w its width, and the row's y
+def CellEnv(-A: Data, w: Nat) -> Data:
+  Sigma<&2, &2, Grid<A>, g =>
+    Sigma<&2, &2, {Grid.width(A, g) == w : Nat}, _ =>
+      Fin.Fin(Grid.height(A, g))>>
+
+# one cell: x is a Fin of the row's length w2, cast to the grid's width
+def map_cell(
+  ~A: Data, ~B: Data,
+  ~f: @grid:Grid<A>
+    ->@x:Fin.Fin(Grid.width(A, grid))
+    ->@y:Fin.Fin(Grid.height(A, grid))
+    ->@v:A->B,
+  -w2: Nat, ec: CellEnv(A, w2), x: Fin.Fin(w2), v: A
+)->B:
+  match ec:
+    case Tuple{+g, r}:
+      match r:
+        case Tuple{pw, y}:
+          f(g, cast(Grid.width(A, g), w2, pw, x), y, v)
+
+# one row: y is a Fin of the column's length h, cast to the grid's height
+def map_row(
+  ~A: Data, ~B: Data,
+  ~f: @grid:Grid<A>
+    ->@x:Fin.Fin(Grid.width(A, grid))
+    ->@y:Fin.Fin(Grid.height(A, grid))
+    ->@v:A->B,
+  +w: Nat, -h: Nat, eo: RowEnv(A, w, h), y: Fin.Fin(h), row: Vec.Vec(A, w)
+)->Vec.Vec(B, w):
+  match eo:
+    case Tuple{+g, r}:
+      match r:
+        case Tuple{pw, ph}:
+          Vec.map_with(
+            Unit, (u => w2 => CellEnv(A, w2)), (u => A), (u => B),
+            (u => w2 => ec => x => v => map_cell(~A, ~B, ~f, w2, ec, x, v)),
+            Unit{}, w, row,
+            Tuple{g, Tuple{pw, cast(Grid.height(A, g), h, ph, y)}})
+
+def map_with(
+  ~A: Data, ~B: Data,
+  ~f: @grid:Grid<A>
+    ->@x:Fin.Fin(Grid.width(A, grid))
+    ->@y:Fin.Fin(Grid.height(A, grid))
+    ->@v:A->B,
+  self: Grid<A>
+)->Grid<B>:
+  match self:
+    case Grid{+width, +height, +cells}:
+      Grid{
+        width, height,
+        Vec.map_with(
+          Nat, (w => h => RowEnv(A, w, h)),
+          (w => Vec.Vec(A, w)), (w => Vec.Vec(B, w)),
+          (w => h => eo => y => row => map_row(~A, ~B, ~f, w, h, eo, y, row)),
+          width, height, cells,
+          Tuple{Grid{width, height, cells}, Tuple{{==}, {==}}}
+        )
+      }
+
+
 
 # def List_is_eq(
 #   ~a:Quant,
@@ -351,14 +538,3 @@ def set(
 #     self,
 #     []
 #   )
-
-def replicate(
-  -A: Data, +width: Nat, +height: Nat, x: A
-)->Grid<A>:
-  Grid{
-    width, height,
-    Vec.replicate(
-      Vec(A, width), height, 
-      Vec.replicate(A, width, x)
-    )
-  }

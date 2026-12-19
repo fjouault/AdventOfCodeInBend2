@@ -1,6 +1,7 @@
 import Base
 import ./lib.bend as L
 import ./Maybe.bend as Maybe
+import ./Set.bend as Set
 
 def assert(
   ~A: Data, ~A.show: A->String,
@@ -29,6 +30,16 @@ def assert_nat(
     case_name,actual,expected
   )
 
+def assert_set(
+  case_name: String, actual: Set,
+  expected: Set
+)->IO(Unit):
+  assert(
+    Set,Set.show,
+    x=>y=>String.eq(Set.show(x), Set.show(y)),
+    case_name,actual,expected
+  )
+
 def assert_mnat(
   case_name: String, actual: Maybe<&2, Nat>,
   expected: Maybe<&2, Nat>
@@ -48,3 +59,16 @@ def assert_u32(
     U32,U32.show,U32.is_eq,
     case_name,actual,expected
   )
+
+def if(
+  cond: Bool, then: Unit->IO(Unit),
+  else: Unit->IO(Unit)
+)->IO(Unit):
+  match cond:
+    case False{}:
+      else(Unit{})
+    case True{}:
+      then(Unit{})
+
+def nop()->IO(Unit):
+  IO.pure(Unit, Unit{})

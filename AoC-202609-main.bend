@@ -1,9 +1,9 @@
 # https://adventofcode.com/2026/day/9
 
 import Base
-import Grid.bend as Grid
-import AoC-202609-data.bend as D
-import Point.bend as Point
+import ./Grid.bend as Grid
+import ./AoC-202609-data.bend as D
+import ./Point.bend as Point
 import ./DNat.bend as DNat
 import ./lib.bend as L
 import ./debug.bend as Debug
@@ -15,6 +15,17 @@ import ./String.bend as String
 import ./Map.bend as Map
 import ./Explorer.bend as Explorer
 import ./List.bend as List
+import ./Nat.bend as Nat
+import ./IO.bend as IO
+import ./GenericGrid.bend as GenericGrid
+import ./Vec.bend as Vec
+import ./Fin.bend as Fin
+
+def debug()->Bool:
+  False{}
+
+def Pair2(-A: Data, -B: Data)->Data:
+  Pair2.Pair2(A, B)
 
 def Grid()->Data:
   Grid.Grid
@@ -259,7 +270,7 @@ def Config.is_full(self:Config)->Bool:
 def Config.show(self:Config)->String:
   match self:
     case Config{grid, p}:
-      "Config{"++Grid.show2(Some{grid})++","++
+      "Config{\n"++Grid.show2(Some{grid})++","++
       MPoint.show(p)++"}"
       
 def Config.new(grid:Grid)->Config:
@@ -528,6 +539,21 @@ def Grid_count(~f:Char->Bool,self:Grid)->Nat:
         0n
       )
 
+def exec1(
+  grid: Maybe<&2, Grid>
+)->Maybe<&2, Nat>:
+  Maybe.map(
+    &2,Grid,Nat,
+    grid=>Grid.traverse(
+      Nat,
+      grid=>x=>y=>c=>acc=>
+        ((acc + part_cost(c) * (1n + y + x * 1000n)):Nat),
+      grid,
+      0n
+    ),
+    grid
+  )
+
 def exec2(+grid:Grid)->Set:
   +n = Grid_count(Char.is_eq('.'),grid)
   Explorer.Explo.visited(
@@ -557,6 +583,350 @@ def exec2(+grid:Grid)->Set:
 
 def drop(-A:Type,x:A)->String:
   ""
+
+def GenericGrid(-A: Data)->Data:
+  GenericGrid.Grid<A>
+
+# def grid_to_ggrid(
+#   grid: Grid
+# )->GenericGrid(Char):
+#   match grid:
+#     case Grid.Grid{cells, width, height}:
+#       GenericGrid.Grid{
+#         width, height, 
+        
+#       }
+
+def Grid_number(grid: Grid)->GenericGrid(Nat):
+  match grid:
+    case Grid.Grid{cells, +width, +height}:
+      +ret = GenericGrid.replicate(
+        Nat, width, height, 0n
+      )
+      # a = GenericGrid.traverse(
+      #   Nat, Pair2(GenericGrid(Nat), Nat),
+      #   ggrid=>x=>y=>v=>acc=>GenericGrid.get(
+      #     Nat, ggrid, Fin.Point{x, y}
+      #   ),
+      #   ret, ?a
+      # )
+        # GenericGrid.map_with(
+        #   Nat, Nat,
+        #   grid=>x=>y=>v=>?a,
+        #   ret
+        # )
+        
+      # a=Pair2.fst(
+      #   GenericGrid(Nat), Nat,
+      #   Grid.traverse(
+      #     Pair2(GenericGrid(Nat), Nat),
+      #     grid=>x=>y=>c=>acc=>
+      #       grid = Pair2.fst(
+      #         GenericGrid(Nat), Nat, acc
+      #       )
+      #       next = Pair2.snd(
+      #         GenericGrid(Nat), Nat, acc
+      #       )
+      #       width: Nat = GenericGrid.Grid.width(
+      #         Nat, grid
+      #       )
+      #       grid = GenericGrid.set(
+      #         Nat, grid,
+      #         Maybe.default(
+      #           &2, Fin.Fin(width),
+      #           Fin.from_nat(
+      #             width,
+      #             x
+      #           ), Fin.zero(Nat.pred(width))
+      #         ),
+      #         Fin.from_nat(y), next
+      #       )
+      #       Tuple{
+      #         grid, next
+      #       },
+      #     grid, Tuple{ret, 1n}
+      #   )
+      # )
+      ret
+
+def List_map_with(
+  ~E: Data,
+  ~A: E->Data,
+  ~B: E->Data,
+  ~f: @e:E->A(e)->B(e),
+  +e: E,
+  xs: +List<A(e)>
+)->+List<B(e)>:
+  match xs:
+    case []:
+      []
+    case h <> t:
+      f(e, h) <> List_map_with(
+        E, A, B, f, e, t
+      )
+
+def GGrid.to_grid(
+  grid: GenericGrid(Nat)
+)->Grid:
+  match grid:
+    case GenericGrid.Grid{+width, +height, cells}:
+      Grid.Grid{
+        List_map_with(
+          Nat,
+          Vec.Vec(Nat), _=>+List<Char>,
+          width=>x=>List.map2(
+            Nat, Char,
+            x=>'A'
+            # Char.from_u32((
+            #   U32.from_nat(x) + 65
+            # :U32)),
+            Vec.to_list(Nat, width, x)
+          ),
+          width,
+          Vec.to_list(
+            Vec.Vec(Nat, width), height, 
+            cells
+          )
+        ),
+        width, height
+      }
+def Char.add(a: Char, b: Char)->Char:
+  match a b:
+    case Chr{code} Chr{code2}:
+      Chr{(code + code2:U32)}
+
+def Char.get_char(self: Char)->Char:
+  match self:
+    case Chr{code}:
+      Chr{U32.and(code, 255)}
+
+def Char.set_char(self: Char, c: Char)->Char:
+  match self c:
+    case Chr{code} Chr{c}:
+      Chr{U32.or(
+        U32.and(code, U32.not(255)),
+        U32.and(c, 255)
+      )}
+
+def Char.get_n(self: Char)->U32:
+  match self:
+    case Chr{code}:
+      U32.shrn(code, 8n)
+
+def Char.set_n(self: Char, n: U32)->Char:
+  match self:
+    case Chr{code}:
+      Chr{U32.or(
+        U32.and(code, 255),
+        U32.shln(n, 8n)
+      )}
+
+# law Char.c:
+#   for c: Char
+#   for n: U32
+#   {Char.get_char(c)==Char.get_char(Char.set_n(c, n)):Char}
+# def Char.c(c,n):
+#   match c:
+#     case Chr{code}:
+#       ?a_chr
+
+# law Char.n:
+#   for c: Char
+#   for c2: Char
+#   {Char.get_n(c)==Char.get_n(Char.set_char(c, c2)):U32}
+# def Char.n(c, c2):
+#   match c c2:
+#     case Chr{code} Chr{code2}:
+#       ?a_chr_chr
+
+def from_top()->Set:
+  Set.from_list(["|","L","J"])
+
+def from_left()->Set:
+  Set.from_list(["-","J","7"])
+
+def pipe()->Set:
+  Set.from_list(
+    List.map2(
+      Char, String, Char.show,
+      ['|','-','F','7','L','J']
+    )
+  )
+
+def MNat()->Data:
+  Maybe<&2, Nat>
+
+def MU32()->Data:
+  Maybe<&2, U32>
+
+def Grid_patch.go(
+  +grid: Grid, +next: Nat,
+  +x: Nat, +y: Nat, +c: Char
+)->Pair2(Grid, Nat):
+  +fromTop = L.If(
+    MU32,
+    Set.has2(from_top, SCon{c, ""}),
+    _=>
+      top = Grid.relative_get(
+        grid, Point.new(x,y),
+        DNat.zero, DNat.mone
+      )
+      Maybe.map(
+        &2, Char, U32,
+        Char.get_n,
+        Maybe.filter(
+          Char,
+          c=>Set.has2(
+            pipe, SCon{Char.get_char(c), ""}
+          ),
+          top
+        )
+      ),
+    _=>None{}
+  )
+  +fromLeft = L.If(
+    MU32,
+    Set.has2(from_left, SCon{c,""}),
+    _=>
+      left = Grid.relative_get(
+        grid, Point.new(x,y),
+        DNat.mone, DNat.zero
+      )
+      Maybe.map(
+        &2, Char, U32,
+        Char.get_n,
+        Maybe.filter(
+          Char,
+          c=>Set.has2(
+            pipe, SCon{Char.get_char(c), ""}
+          ),
+          left
+        )
+      )
+     _=>None{}
+  )
+  num = Maybe.default(
+    &2, U32, Maybe.or(
+      &2, U32, fromTop, fromLeft
+    ), U32.from_nat(next)
+  )
+  grid = L.If(
+    Grid,
+      Maybe.is_some(&2, U32, fromTop)
+    &&
+      Maybe.is_some(&2, U32, fromLeft),
+    _=>
+      fromTop = Maybe.default(
+        &2, U32, fromTop, 0
+      )
+      fromLeft = Maybe.default(
+        &2, U32, fromLeft, 0
+      )
+      # Grid.map_with(
+      #   Pair2(U32, U32),
+      #   e=>grid=>x=>y=>c=>
+      #     fromTop = Pair2.fst(U32, U32, e)
+      #     fromLeft = Pair2.snd(U32, U32, e)
+      #     Bool.pick(
+      #       Char,
+      #       U32.is_eq(
+      #         Char.get_n(c),
+      #         fromLeft
+      #       ),
+      #       Char.set_n(c, fromTop),
+      #       c
+      #     ),
+      #   grid, Tuple{fromTop, fromLeft}
+      # ),
+
+      Grid.traverse_with(
+        Pair2(U32, U32), Grid,
+        e=>grid=>x=>y=>c=>acc=>
+          fromTop = Pair2.fst(U32, U32, e)
+          fromLeft = Pair2.snd(U32, U32, e)
+          L.If(
+            Grid,
+            U32.is_eq(
+              Char.get_n(c),
+              fromLeft
+            ),
+            _=>Grid.set(
+              acc, Point.new(x, y),
+              Char.set_n(c, fromTop)
+            ),
+            _=>acc
+          ),
+        grid, grid,
+        Tuple{fromTop, fromLeft}
+      ),
+    _=>grid
+  )
+  Tuple{
+    Grid.set(
+      grid,Point.new(x,y),
+      #(c + Chr{1}:Char)
+      Char.set_n(c, num)
+    ),
+    Bool.pick(
+      Nat,
+        Maybe.is_some(&2, U32, fromTop)
+      ||
+        Maybe.is_some(&2, U32, fromLeft),
+      next,
+      1n+next
+    )
+  }
+
+def Grid_patch(self: Grid)->Grid:
+  +self = self
+  Pair2.fst(Grid, Nat,
+    Grid.traverse(
+      Pair2(Grid,Nat),
+      grid=>x=>y=>c=>acc=>
+      +c=c
+      L.If(
+        Pair2(Grid, Nat),
+        Set.has2(pipe, SCon{c, ""}),
+        _=>
+          +grid = Pair2.fst(Grid, Nat, acc)
+          +next = Pair2.snd(Grid, Nat, acc)
+          Grid_patch.go(grid, next, x, y, c)
+        _=>acc
+      )
+      self, Tuple{self, 1n}
+    )
+  )
+
+def Grid_unpatch(self: Grid)->Grid:
+  +self = self
+  Grid.traverse(
+    Grid,
+    grid=>x=>y=>c=>acc=>Grid.set(
+      acc, Point.new(x, y),
+      Char.set_n(c, 0)
+    ),
+    self, self
+  )
+
+def Grid_extract(self: Grid)->GenericGrid(Nat):
+  match self:
+    case Grid.Grid{cells, +width, +height}:
+      Grid.traverse(
+        GenericGrid(Nat),
+        grid=>x=>y=>c=>acc=>
+          Maybe.default(
+            &2, GenericGrid(Nat),
+            do Maybe<&2, GenericGrid(Nat)>:
+              x: Fin.Fin(GenericGrid.Grid.width(Nat, acc)) <- Fin.from_nat(GenericGrid.Grid.width(Nat, acc), x)
+              y: Fin.Fin(GenericGrid.Grid.height(Nat, acc)) <- Fin.from_nat(GenericGrid.Grid.height(Nat, acc), y)
+              return GenericGrid.set(
+                Nat, acc, x, y,
+                U32.to_nat(Char.get_n(c))
+              ),
+            acc
+          )
+        self, GenericGrid.replicate(Nat, width, height, 0n)
+      )
 
 def main()->IO(Unit):
   +test1b: Maybe<&2,Grid> = Grid.from_string(D.test1b)
@@ -594,32 +964,38 @@ def main()->IO(Unit):
     data1b
   )
   do IO<Unit>:
-    IO.print(Grid.show2(
-        test1mr
-    ))
-    IO.print("-----------")
-    IO.print(Grid.show2(
-      test1mc
-    ))
-    IO.print("-----------")
-    IO.print(Grid.show2(
-        test1c
-    ))
+    IO.if(
+      debug,
+      _=> do IO<Unit>:
+        IO.print(Grid.show2(
+            test1mr
+        ))
+        IO.print("-----------")
+        IO.print(Grid.show2(
+          test1mc
+        ))
+        IO.print("-----------")
+        IO.print(Grid.show2(
+            test1c
+        ))
+      _=>IO.nop
+    )
 
-    IO.print(Maybe.show(
-      &2,Nat,Nat.show,
-      Maybe.map(
-        &2,Grid,Nat,
-        grid=>Grid.traverse(
-          Nat,
-          grid=>x=>y=>c=>acc=>
-            ((acc + part_cost(c) * (1n + y + x * 1000n)):Nat),
-          grid,
-          0n
-        ),
-        test1mr
-      )
-    ))
+    IO.assert_mnat(
+      "part1, test1",
+      exec1(test1mr), Some{290521n}
+    )
+
+    IO.assert_mnat(
+      "part1, test3",
+      exec1(test3mr), Some{1853455n}
+    )
+
+    IO.assert_mnat(
+      "part1, data1",
+      exec1(data1mr),
+      Some{Nat.parse("8020142987")}
+    )
 
     IO.print(Maybe.show(
       &2,Config,Config.show,
@@ -643,8 +1019,69 @@ def main()->IO(Unit):
       Maybe.map(
         &2,Grid,Set,
         grid=>exec2(grid),
-        #test1mr
+        test1mr
         #test3mr
+        #data1mr
+      )
+    ))
+
+    # IO.print(Maybe.show(
+    #   &2, GenericGrid(Nat),
+    #   GenericGrid.show(Nat, Nat.show),
+    #   Maybe.map(
+    #     &2, Grid, GenericGrid(Nat),
+    #     Grid_number, test1mr
+    #   )
+    # ))
+    IO.print(Maybe.show(
+      &2, GenericGrid(Nat),
+      gg=>Grid.show2(
+        Some{GGrid.to_grid(gg)}
+      ),
+      Maybe.map(
+        &2, Grid, GenericGrid(Nat),
+        Grid_number, test1mr
+      )
+    ))
+
+    IO.print(
+      Grid.show2(
+      Maybe.map(
+        &2, Grid, Grid,
+        grid=>Grid.set(grid, Point.new(0n,0n),Char.from_u32(257)), test1mr
+      )
+    ))
+
+    IO.print(
+      Grid.show2(
+      Maybe.map(
+        &2, Grid, Grid,
+        Grid_patch,
+        test1mr
+      )
+    ))
+
+    IO.print(
+      Grid.show2(
+      Maybe.map(
+        &2, Grid, Grid,
+        grid=>Grid_unpatch(Grid_patch(grid)),
+        test1mr
+      )
+    ))
+
+    IO.print(Maybe.show(
+      &2, GenericGrid(Nat),
+      GenericGrid.show(Nat, Nat.show),
+      Maybe.map(
+        &2, Grid, GenericGrid(Nat),
+        grid=>Grid_extract(
+          Debug.trace(
+            Grid, "patched",
+            Grid_patch(grid)
+          )
+        ),
+        #test1mr
         data1mr
       )
     ))

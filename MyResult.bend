@@ -172,3 +172,15 @@ def default(
       d
     case Done{value}:
       value
+
+def is_eq(
+  -a: Quant, -A: Kind(a), A.is_eq: A->A->Bool,
+  x: MyResult(a, A), y: MyResult(a, A)
+)->Bool:
+  match x y:
+    case Fail{error} Fail{error2}:
+      String.eq(error, error2)
+    case Done{value} Done{value2}:
+      A.is_eq(value, value2)
+    case _ _:
+      False{}

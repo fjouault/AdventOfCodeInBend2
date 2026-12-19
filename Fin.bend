@@ -46,3 +46,6 @@ def from_nat(
 type Point<width: Nat,
               height: Nat> is Data:
   Point{x: Fin(width), y: Fin(height)}
+
+def zero(n: Nat)->Fin(1n+n):
+  FZero{}

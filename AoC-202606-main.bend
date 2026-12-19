@@ -11,6 +11,10 @@ import ./Map.bend as Map
 import ./lib.bend as L
 import ./DNat.bend as DNat
 import ./Point.bend as Point
+import ./IO.bend as IO
+
+def debug()->Bool:
+  False{}
 
 def Pair2()->@-_:Data->@-_:Data->Data:
   Pair2.Pair2
@@ -238,9 +242,9 @@ def Circuit.diag_step(
     []
   )
   inters = Sets.intersections(
-    Debug.trace(
-      Sets,
-      Sets.show(sets)
+    Debug.ctrace(
+      Sets,debug,
+      _=>Sets.show(sets),
       sets
     )
   )
@@ -429,8 +433,8 @@ def Circuit.to_grid.go?(
               Set.union(shell,outer_shells)
             )
           +x: Nat = 
-            Debug.trace(Nat,
-                        Grid.get(grid,1n+x,y)++","++
+            Debug.ctrace(Nat,debug,
+                        _=>Grid.get(grid,1n+x,y)++","++
                         String.s.show(Circuit.get(circuit,Grid.get(grid,1n+x,y)))++","++
                         Set.show(
                           Set.intersection(
@@ -454,8 +458,8 @@ def Circuit.to_grid.go?(
           ))
           +y: Nat = 1n+y
           +side =
-            Debug.trace(
-              Nat,"side:"++Nat.show(side)++",x:"++Nat.show(x)++",y:"++Nat.show(y)++",corner="++corner
+            Debug.ctrace(
+              Nat,debug,_=>"side:"++Nat.show(side)++",x:"++Nat.show(x)++",y:"++Nat.show(y)++",corner="++corner
               (side - 2n:Nat)
             )
           +grid = Grid.set(
@@ -502,7 +506,7 @@ def Circuit.to_grid.go?(
         _=>nexts
       )
       +next = Strings.head(
-        Debug.trace(String.s,"nexts:"++Set.show(nexts)
+        Debug.ctrace(String.s,debug,_=>"nexts:"++Set.show(nexts)
           Set.to_list(nexts)
         )
       )
@@ -558,7 +562,7 @@ def List_index_of(
 )->Nat:
   match xs:
     case []:
-      Debug.trace(Nat,"List_index_of failure",
+      Debug.ctrace(Nat,debug,_=>"List_index_of failure",
         0n
       )
     case h <> t:
@@ -612,35 +616,42 @@ def main() -> IO(Unit):
   +circuit = Circuit.read(D.data1())
   +grid = Circuit.to_grid(circuit)
   do IO<Unit>:
-    IO.print(Circuit.show(circuit))
-    IO.print("size: " ++ Nat.show(
-      Circuit.size(circuit)
-    ))
-    # size: 1681 = 41²
-    IO.print("corners: " ++ List.tcshow(
-      &2,
-      String,
-      x=>x
-      Circuit.corners(circuit)
-    ))
-    
-    IO.print(Circuit.diag_step(
-      circuit, 
-      "591",
-      Set.new
-    ))
+    IO.if(
+      debug,
+      _=> do IO<Unit>:
+        IO.print(Circuit.show(circuit))
+        IO.print("size: " ++ Nat.show(
+          Circuit.size(circuit)
+        ))
+        # size: 1681 = 41²
+        IO.print("corners: " ++ List.tcshow(
+          &2,
+          String,
+          x=>x
+          Circuit.corners(circuit)
+        ))
+        
+        IO.print(Circuit.diag_step(
+          circuit, 
+          "591",
+          Set.new
+        ))
+      _=>IO.nop
+    )
 
-    IO.print(Set.show(
+    IO.assert_set(
+      "part1, test1",
       Circuit.center(
-        circuit
-      )
-    ))
+        Circuit.read(D.test1)
+      ), Set.from_list(["6"])
+    )
 
-    IO.print(Nat.show(Set.size(
+    IO.assert_set(
+      "part1, data1",
       Circuit.center(
-        circuit
-      )
-    )))
+        Circuit.read(D.data1())
+      ), Set.from_list(["827"])
+    )
     
     IO.print(Grid.show(
       grid

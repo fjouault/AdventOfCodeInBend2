@@ -243,3 +243,102 @@ def find_all(~f:Char->Bool,self:Grid)->Point.s:
     self,
     []
   )
+
+def traverse_with.cells(
+  ~E: Data, ~A: Data,
+  ~f: @e:E->@grid:Grid->@x:Nat->@y:Nat
+    ->@c:Char->@acc:A->A,
+  +grid: Grid,
+  +self: +List<Char>, +x: Nat, +y: Nat,
+  +acc: A, +e: E
+)->A:
+  match self:
+    case []:
+      acc
+    case h <> t:
+      traverse_with.cells(
+        E, A, f, grid, t, 1n+x, y,
+        f(e, grid, x, y, h, acc), e
+      )
+
+def traverse_with.rows(
+  ~E: Data, ~A: Data,
+  ~f: @e:E->@grid:Grid->@x:Nat->@y:Nat
+    ->@c:Char->@acc:A->A,
+  +grid: Grid,
+  +self: +List<+List<Char>>, +y: Nat,
+  acc: A, +e: E
+)->A:
+  match self:
+    case []:
+      acc
+    case h <> t:
+      traverse_with.rows(
+        E, A, f, grid, t, 1n+y,
+        traverse_with.cells(
+          E, A, f, grid, h, 0n, y, acc, e
+        ), e
+      )
+
+def traverse_with(
+  ~E: Data, ~A: Data,
+  ~f: @e:E->@grid:Grid->@x:Nat->@y:Nat
+    ->@c:Char->@acc:A->A,
+  +self: Grid, acc: A, e: E
+)->A:
+  match self:
+    case Grid{cells, width, height}:
+      traverse_with.rows(
+        E, A, f, self, cells, 0n, acc, e
+      )
+
+def map_with.cells(
+  ~E: Data,
+  ~f: @e:E->@grid:Grid->@x:Nat->@y:Nat
+    ->@c:Char->Char,
+  +grid: Grid,
+  +self: +List<Char>, +x: Nat, +y: Nat,
+  +e: E, acc: +List<Char>
+)->+List<Char>:
+  match self:
+    case []:
+      acc
+    case h <> t:
+      map_with.cells(
+        E, f, grid, t, 1n+x, y, e
+        f(e, grid, x, y, h)<>acc
+      )
+
+def map_with.rows(
+  ~E: Data,
+  ~f: @e:E->@grid:Grid->@x:Nat->@y:Nat
+    ->@c:Char->Char,
+  +grid: Grid,
+  +self: +List<+List<Char>>, +y: Nat,
+  +e: E, acc: +List<+List<Char>>
+)->+List<+List<Char>>:
+  match self:
+    case []:
+      acc
+    case h <> t:
+      map_with.rows(
+        E, f, grid, t, 1n+y, e,
+        map_with.cells(
+          E, f, grid, h, 0n, y, e, []
+        )<>acc
+      )
+
+def map_with(
+  ~E: Data,
+  ~f: @e:E->@grid:Grid->@x:Nat->@y:Nat
+    ->@c:Char->Char,
+  +self: Grid, e: E
+)->Grid:
+  match self:
+    case Grid{cells, width, height}:
+      Grid{
+        map_with.rows(
+          E, f, self, cells, 0n, e, []
+        ),
+        width, height
+      }
